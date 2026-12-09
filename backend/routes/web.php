@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\PerangkatDaerahController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PermintaanController;
@@ -15,6 +17,19 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::prefix('admin')
+    ->middleware(['auth', 'peran:admin'])
+    ->group(function () {
+        Route::resource('pengguna', UserController::class)
+            ->parameters(['pengguna' => 'user'])
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])
+            ->names('admin.users');
+        Route::resource('perangkat-daerah', PerangkatDaerahController::class)
+            ->parameters(['perangkat-daerah' => 'perangkat_daerah'])
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])
+            ->names('admin.perangkat-daerah');
+    });
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -32,6 +47,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('peran:admin,developer,operator')->group(function () {
         Route::get('/permintaan', [PermintaanController::class, 'index'])
             ->name('permintaan.index');
+        Route::get('/permintaan/data', [PermintaanController::class, 'data'])
+            ->name('permintaan.data');
 
         Route::get('/permintaan/create', [PermintaanController::class, 'create'])
             ->name('permintaan.create');

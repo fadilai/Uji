@@ -121,31 +121,22 @@ class AuthenticationAndAuthorizationTest extends TestCase
         );
         $this->createRequest($otherOperator, $unit, title: 'Permintaan tanpa tugas');
 
-        $this->actingAs($admin)
-            ->get(route('permintaan.index'))
+        $this->actingAs($admin)->get(route('permintaan.index'))->assertOk();
+        $this->getJson(route('permintaan.data'))
             ->assertOk()
-            ->assertSeeText([
-                'Permintaan milik operator',
-                'Permintaan operator lain',
-                'Tugas developer',
-                'Permintaan tanpa tugas',
-            ]);
+            ->assertJsonCount(4, 'data');
 
-        $this->actingAs($operator)
-            ->get(route('permintaan.index'))
+        $this->actingAs($operator)->get(route('permintaan.index'))->assertOk();
+        $this->getJson(route('permintaan.data'))
             ->assertOk()
-            ->assertSeeText('Permintaan milik operator')
-            ->assertDontSeeText('Permintaan operator lain')
-            ->assertDontSeeText('Tugas developer')
-            ->assertDontSeeText('Permintaan tanpa tugas');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.judul', 'Permintaan milik operator');
 
-        $this->actingAs($developer)
-            ->get(route('permintaan.index'))
+        $this->actingAs($developer)->get(route('permintaan.index'))->assertOk();
+        $this->getJson(route('permintaan.data'))
             ->assertOk()
-            ->assertSeeText('Tugas developer')
-            ->assertDontSeeText('Permintaan milik operator')
-            ->assertDontSeeText('Permintaan operator lain')
-            ->assertDontSeeText('Permintaan tanpa tugas');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.judul', 'Tugas developer');
     }
 
     private function createUnit(string $name): PerangkatDaerah

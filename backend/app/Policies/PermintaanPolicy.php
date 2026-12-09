@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\Peran;
 use App\Enums\StatusPermintaan;
+use App\Models\PerangkatDaerah;
 use App\Models\Permintaan;
 use App\Models\User;
 
@@ -27,7 +28,8 @@ class PermintaanPolicy
     public function create(User $user): bool
     {
         return $user->peran === Peran::Operator
-            && $user->perangkat_daerah_id !== null;
+            && $user->perangkat_daerah_id !== null
+            && PerangkatDaerah::query()->whereKey($user->perangkat_daerah_id)->exists();
     }
 
     public function update(User $user, Permintaan $permintaan): bool

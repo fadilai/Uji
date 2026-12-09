@@ -18,11 +18,15 @@ use App\Models\Permintaan;
 use App\Models\User;
 use App\Services\PermintaanStatusService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -34,25 +38,43 @@ class PermintaanController extends Controller
         $this->authorize('viewAny', Permintaan::class);
 
         $user = $request->user();
-        $permintaan = Permintaan::query()
-            ->with('perangkatDaerah')
-            ->when(
-                $user->peran === Peran::Developer,
-                fn ($query) => $query->where('developer_id', $user->id),
-            )
-            ->when(
-                $user->peran === Peran::Operator,
-                fn ($query) => $query
-                    ->where('pemohon_id', $user->id)
-                    ->where('perangkat_daerah_id', $user->perangkat_daerah_id),
-            )
-            ->latest()
-            ->get();
 
         return view('permintaan.index', [
-            'permintaan' => $permintaan,
             'bolehMembuat' => $user->can('create', Permintaan::class),
         ]);
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Permintaan::class);
+
+        $validated = Validator::make($request->query(), [
+            'status' => ['nullable', Rule::enum(StatusPermintaan::class)],
+        ], [
+            'status.enum' => 'Filter status tidak valid.',
+        ])->validate();
+
+        $records = $this->requestsVisibleTo($request->user())
+            ->with('perangkatDaerah')
+            ->when(
+                $validated['status'] ?? null,
+                fn ($query, $status) => $query->where('status', $status),
+            )
+            ->latest()
+            ->get()
+            ->map(fn (Permintaan $item) => [
+                'id' => $item->id,
+                'nomor' => $item->nomor,
+                'judul' => $item->judul,
+                'perangkat_daerah' => $item->perangkatDaerah->nama,
+                'status' => $item->status->value,
+                'status_label' => $this->statusLabel($item->status),
+                'prioritas' => $item->prioritas?->value ?? 'Belum ditentukan',
+                'url' => route('permintaan.show', $item),
+            ])
+            ->values();
+
+        return response()->json(['data' => $records]);
     }
 
     public function create(): View
@@ -173,9 +195,9 @@ class PermintaanController extends Controller
         VerifikasiPermintaanRequest $request,
         Permintaan $permintaan,
         PermintaanStatusService $statusService,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $this->authorize('verify', $permintaan);
-        $statusService->transition(
+        $permintaan = $statusService->transition(
             $permintaan,
             $request->user(),
             StatusPermintaan::Diverifikasi,
@@ -189,9 +211,9 @@ class PermintaanController extends Controller
         TolakPermintaanRequest $request,
         Permintaan $permintaan,
         PermintaanStatusService $statusService,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $this->authorize('reject', $permintaan);
-        $statusService->transition(
+        $permintaan = $statusService->transition(
             $permintaan,
             $request->user(),
             StatusPermintaan::Ditolak,
@@ -205,10 +227,10 @@ class PermintaanController extends Controller
         SetujuiPermintaanRequest $request,
         Permintaan $permintaan,
         PermintaanStatusService $statusService,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $this->authorize('approve', $permintaan);
         $data = $request->validated();
-        $statusService->transition(
+        $permintaan = $statusService->transition(
             $permintaan,
             $request->user(),
             StatusPermintaan::Disetujui,
@@ -223,9 +245,9 @@ class PermintaanController extends Controller
     public function startWork(
         Permintaan $permintaan,
         PermintaanStatusService $statusService,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $this->authorize('startWork', $permintaan);
-        $statusService->transition(
+        $permintaan = $statusService->transition(
             $permintaan,
             request()->user(),
             StatusPermintaan::Dikerjakan,
@@ -238,7 +260,7 @@ class PermintaanController extends Controller
         CatatanProgresRequest $request,
         Permintaan $permintaan,
         PermintaanStatusService $statusService,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $this->authorize('addProgress', $permintaan);
         $statusService->addProgressNote(
             $permintaan,
@@ -253,9 +275,9 @@ class PermintaanController extends Controller
         SelesaikanPermintaanRequest $request,
         Permintaan $permintaan,
         PermintaanStatusService $statusService,
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $this->authorize('complete', $permintaan);
-        $statusService->transition(
+        $permintaan = $statusService->transition(
             $permintaan,
             $request->user(),
             StatusPermintaan::Selesai,
@@ -292,10 +314,63 @@ class PermintaanController extends Controller
         ];
     }
 
-    private function statusUpdated(Permintaan $permintaan, string $message): RedirectResponse
-    {
+    private function statusUpdated(
+        Permintaan $permintaan,
+        string $message,
+    ): RedirectResponse|JsonResponse {
+        if (request()->expectsJson()) {
+            $riwayat = $permintaan->riwayatStatus()
+                ->with('user')
+                ->latest('waktu')
+                ->latest('id')
+                ->firstOrFail();
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => [
+                    'status' => $permintaan->status->value,
+                    'status_label' => $this->statusLabel($permintaan->status),
+                    'riwayat' => [
+                        'status_dari' => $riwayat->status_dari?->value ?? 'baru',
+                        'status_ke' => $riwayat->status_ke->value,
+                        'pelaku' => $riwayat->user->nama,
+                        'catatan' => $riwayat->catatan ?? '—',
+                        'waktu' => $riwayat->waktu->format('d-m-Y H:i'),
+                    ],
+                ],
+            ]);
+        }
+
         return redirect()
             ->route('permintaan.show', $permintaan)
             ->with('status', $message);
+    }
+
+    private function requestsVisibleTo(User $user): Builder
+    {
+        return Permintaan::query()
+            ->when(
+                $user->peran === Peran::Developer,
+                fn ($query) => $query->where('developer_id', $user->id),
+            )
+            ->when(
+                $user->peran === Peran::Operator,
+                fn ($query) => $query
+                    ->where('pemohon_id', $user->id)
+                    ->where('perangkat_daerah_id', $user->perangkat_daerah_id),
+            );
+    }
+
+    private function statusLabel(StatusPermintaan $status): string
+    {
+        return match ($status) {
+            StatusPermintaan::Diajukan => 'Diajukan',
+            StatusPermintaan::Diverifikasi => 'Diverifikasi',
+            StatusPermintaan::Ditolak => 'Ditolak',
+            StatusPermintaan::Disetujui => 'Disetujui',
+            StatusPermintaan::Dikerjakan => 'Dikerjakan',
+            StatusPermintaan::Selesai => 'Selesai',
+        };
     }
 }

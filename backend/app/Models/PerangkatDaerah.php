@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PerangkatDaerah extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'perangkat_daerah';
 
     protected $fillable = [
@@ -14,6 +17,13 @@ class PerangkatDaerah extends Model
         'kode',
         'jenis',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'deleted_at' => 'datetime',
+        ];
+    }
 
     public function users(): HasMany
     {

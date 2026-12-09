@@ -52,6 +52,10 @@ class PermintaanStatusService
             throw new AuthorizationException('Hanya operator perangkat daerah yang dapat mengajukan permintaan.');
         }
 
+        if (! PerangkatDaerah::query()->whereKey($pemohon->perangkat_daerah_id)->exists()) {
+            throw new AuthorizationException('Perangkat daerah akun ini sudah dinonaktifkan.');
+        }
+
         return DB::transaction(function () use ($data, $pemohon, $lampiran): Permintaan {
             // Lock satu baris bersama agar penomoran tahun yang sama terserialisasi.
             PerangkatDaerah::query()->orderBy('id')->lockForUpdate()->firstOrFail();

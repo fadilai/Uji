@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Permintaan Pengembangan') - Diskominfo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    @stack('styles')
+    <style>
+        html, body { max-width: 100%; }
+        .dataTables_wrapper, .table-responsive { max-width: 100%; }
+        .dataTables_filter input { max-width: 100%; width: min(14rem, 55vw); }
+        .dataTables_wrapper .row { margin-right: 0; margin-left: 0; }
+        td, th { overflow-wrap: anywhere; }
+    </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
@@ -19,6 +27,8 @@
                     @if (auth()->user()->peran->value === 'admin')
                         <li class="nav-item"><a class="nav-link" href="{{ route('dashboard.admin') }}">Beranda Admin</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('permintaan.index') }}">Semua Permintaan</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('admin.users.index') }}">Pengguna</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('admin.perangkat-daerah.index') }}">Perangkat Daerah</a></li>
                     @elseif (auth()->user()->peran->value === 'developer')
                         <li class="nav-item"><a class="nav-link" href="{{ route('dashboard.developer') }}">Beranda Developer</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('permintaan.index') }}">Tugas Saya</a></li>
@@ -54,5 +64,7 @@
         @yield('content')
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    @stack('scripts')
+    <script src="{{ asset('js/app.js') }}" defer></script>
 </body>
 </html>

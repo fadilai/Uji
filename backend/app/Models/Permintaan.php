@@ -43,17 +43,17 @@ class Permintaan extends Model
 
     public function perangkatDaerah(): BelongsTo
     {
-        return $this->belongsTo(PerangkatDaerah::class);
+        return $this->belongsTo(PerangkatDaerah::class)->withTrashed();
     }
 
     public function pemohon(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'pemohon_id');
+        return $this->belongsTo(User::class, 'pemohon_id')->withTrashed();
     }
 
     public function developer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'developer_id');
+        return $this->belongsTo(User::class, 'developer_id')->withTrashed();
     }
 
     public function riwayatStatus(): HasMany

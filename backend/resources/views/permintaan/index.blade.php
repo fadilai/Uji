@@ -2,6 +2,10 @@
 
 @section('title', 'Daftar Permintaan')
 
+@push('styles')
+    <link href="https://cdn.datatables.net/2.3.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+@endpush
+
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="h3 mb-0">Daftar Permintaan</h1>
@@ -10,32 +14,143 @@
         @endif
     </div>
 
-    @if ($permintaan->isEmpty())
-        <div class="alert alert-info">Belum ada permintaan yang dapat ditampilkan.</div>
-    @else
-        <div class="table-responsive">
-            <table class="table table-striped align-middle">
-                <thead>
-                    <tr>
-                        <th>Nomor</th>
-                        <th>Judul</th>
-                        <th>Perangkat Daerah</th>
-                        <th>Status</th>
-                        <th><span class="visually-hidden">Aksi</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($permintaan as $item)
-                        <tr>
-                            <td>{{ $item->nomor }}</td>
-                            <td>{{ $item->judul }}</td>
-                            <td>{{ $item->perangkatDaerah->nama }}</td>
-                            <td>{{ $item->status->value }}</td>
-                            <td><a href="{{ route('permintaan.show', $item) }}">Detail</a></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+    <div class="row g-2 align-items-end mb-3">
+        <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label" for="filter-status">Filter status</label>
+            <select class="form-select" id="filter-status">
+                <option value="">Semua status yang dapat dilihat</option>
+                <option value="diajukan">Diajukan</option>
+                <option value="diverifikasi">Diverifikasi</option>
+                <option value="ditolak">Ditolak</option>
+                <option value="disetujui">Disetujui</option>
+                <option value="dikerjakan">Dikerjakan</option>
+                <option value="selesai">Selesai</option>
+            </select>
         </div>
-    @endif
+    </div>
+
+    <div class="alert alert-danger d-none" id="tabel-error" role="alert"></div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle w-100" id="permintaan-table"
+            data-endpoint="{{ route('permintaan.data') }}">
+            <thead>
+                <tr>
+                    <th>Nomor</th>
+                    <th>Judul</th>
+                    <th>Perangkat Daerah</th>
+                    <th>Status</th>
+                    <th>Prioritas</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
 @endsection
+
+@push('scripts')
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/2.3.6/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tableElement = document.querySelector('#permintaan-table');
+            const filter = document.querySelector('#filter-status');
+            const errorElement = document.querySelector('#tabel-error');
+            let activeRequest;
+
+            const table = new DataTable(tableElement, {
+                processing: true,
+                pageLength: 10,
+                order: [],
+                ajax: (_settings, callback) => {
+                    activeRequest?.abort();
+                    activeRequest = new AbortController();
+                    const url = new URL(tableElement.dataset.endpoint, window.location.origin);
+                    if (filter.value) url.searchParams.set('status', filter.value);
+
+                    fetch(url, {
+                        headers: { Accept: 'application/json' },
+                        credentials: 'same-origin',
+                        signal: activeRequest.signal,
+                    })
+                        .then(async (response) => {
+                            const result = await response.json();
+                            if (!response.ok) {
+                                const firstError = Object.values(result.errors || {}).flat()[0];
+                                throw new Error(response.status === 403
+                                    ? 'Anda tidak memiliki izin untuk melihat daftar ini.'
+                                    : response.status === 401
+                                        ? 'Sesi Anda berakhir. Silakan masuk kembali.'
+                                        : firstError || result.message || 'Tidak dapat memuat permintaan.');
+                            }
+                            errorElement.classList.add('d-none');
+                            callback({ data: result.data });
+                        })
+                        .catch((error) => {
+                            if (error.name === 'AbortError') return;
+                            errorElement.textContent = error.message || 'Terjadi kesalahan saat memuat data.';
+                            errorElement.classList.remove('d-none');
+                            callback({ data: [] });
+                        });
+                },
+                columns: [
+                    { data: 'nomor', render: DataTable.render.text() },
+                    { data: 'judul', render: DataTable.render.text() },
+                    { data: 'perangkat_daerah', render: DataTable.render.text() },
+                    {
+                        data: 'status',
+                        render: (_data, type, row) => {
+                            if (type !== 'display') return row.status_label;
+                            const colors = {
+                                diajukan: 'primary',
+                                diverifikasi: 'info',
+                                ditolak: 'danger',
+                                disetujui: 'success',
+                                dikerjakan: 'warning',
+                                selesai: 'secondary',
+                            };
+                            const badge = document.createElement('span');
+                            badge.className = `badge text-bg-${colors[row.status] || 'secondary'}`;
+                            badge.textContent = row.status_label;
+                            return badge;
+                        },
+                    },
+                    { data: 'prioritas', render: DataTable.render.text() },
+                    {
+                        data: 'url',
+                        orderable: false,
+                        searchable: false,
+                        render: (_url, type, row) => {
+                            if (type !== 'display') return 'Detail';
+                            const link = document.createElement('a');
+                            link.href = row.url;
+                            link.className = 'btn btn-sm btn-outline-primary';
+                            link.textContent = 'Detail';
+                            return link;
+                        },
+                    },
+                ],
+                language: {
+                    emptyTable: 'Belum ada permintaan.',
+                    info: 'Menampilkan _START_–_END_ dari _TOTAL_ permintaan',
+                    infoEmpty: 'Tidak ada permintaan',
+                    infoFiltered: '(difilter dari _MAX_ permintaan)',
+                    lengthMenu: 'Tampilkan _MENU_ permintaan',
+                    loadingRecords: 'Memuat data...',
+                    processing: 'Memproses...',
+                    search: 'Cari:',
+                    zeroRecords: 'Permintaan tidak ditemukan.',
+                    paginate: { first: 'Pertama', last: 'Terakhir', next: 'Berikutnya', previous: 'Sebelumnya' },
+                    aria: {
+                        orderable: ': aktifkan untuk mengurutkan kolom',
+                        orderableReverse: ': aktifkan untuk mengurutkan kolom menurun',
+                        orderableRemove: ': aktifkan untuk menghapus pengurutan kolom',
+                        paginate: { first: 'Pertama', last: 'Terakhir', next: 'Selanjutnya', previous: 'Sebelumnya' },
+                    },
+                },
+            });
+
+            filter.addEventListener('change', () => table.ajax.reload());
+        });
+    </script>
+@endpush

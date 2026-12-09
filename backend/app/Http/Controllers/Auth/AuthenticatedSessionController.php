@@ -24,7 +24,10 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required', 'string'],
         ], [
             'username.required' => 'Username wajib diisi.',
+            'username.string' => 'Username harus berupa teks.',
+            'username.max' => 'Username maksimal 255 karakter.',
             'password.required' => 'Password wajib diisi.',
+            'password.string' => 'Password tidak valid.',
         ]);
 
         if (! Auth::attempt($credentials)) {

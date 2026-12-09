@@ -78,8 +78,10 @@ class PermintaanWorkflowTest extends TestCase
         $permintaan = Permintaan::query()->firstOrFail();
 
         $this->actingAs($admin)
-            ->patch(route('permintaan.verify', $permintaan))
-            ->assertRedirect();
+            ->patchJson(route('permintaan.verify', $permintaan))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.status', 'diverifikasi');
         $this->actingAs($admin)
             ->patch(route('permintaan.approve', $permintaan), [
                 'prioritas' => Prioritas::Tinggi->value,

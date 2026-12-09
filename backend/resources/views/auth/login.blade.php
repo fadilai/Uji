@@ -26,22 +26,28 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('login.store') }}">
+                <form method="POST" action="{{ route('login.store') }}" data-client-validation>
                     @csrf
                     <div class="mb-3">
                         <label class="form-label" for="username">Username</label>
-                        <input class="form-control" id="username" name="username" value="{{ old('username') }}"
-                            autocomplete="username" required autofocus>
+                        <input class="form-control @error('username') is-invalid @enderror" id="username"
+                            name="username" value="{{ old('username') }}" autocomplete="username"
+                            required autofocus>
+                        <div class="invalid-feedback">Username wajib diisi.</div>
+                        @error('username')<div class="text-danger small">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="password">Password</label>
-                        <input class="form-control" id="password" name="password" type="password"
-                            autocomplete="current-password" required>
+                        <input class="form-control @error('password') is-invalid @enderror" id="password"
+                            name="password" type="password" autocomplete="current-password" required>
+                        <div class="invalid-feedback">Password wajib diisi.</div>
+                        @error('password')<div class="text-danger small">{{ $message }}</div>@enderror
                     </div>
                     <button class="btn btn-primary w-100" type="submit">Masuk</button>
                 </form>
             </div>
         </div>
     </main>
+    <script src="{{ asset('js/app.js') }}" defer></script>
 </body>
 </html>
