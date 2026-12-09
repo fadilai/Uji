@@ -1,113 +1,123 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Aplikasi Mobile Permintaan Pengembangan
 
-# Getting Started
+Aplikasi Android berbasis React Native CLI (bare workflow) untuk masuk, melihat daftar permintaan sesuai hak akses akun, membuka detail beserta timeline status, dan mengatur alamat server API. Proyek mobile dipertahankan di `frontend/`; proyek iOS bawaan tidak digunakan.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Struktur
 
-## Step 1: Start Metro
-
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+```text
+src/
+  config/       BASE_URL dan validasinya
+  services/     fetch API, autentikasi, dan permintaan
+  models/       tipe data TypeScript
+  store/        AuthContext + useReducer
+  screens/      Login, daftar, detail, dan pengaturan
+  components/   badge status, empty/error/loading state
+  navigation/   React Navigation native stack
+android/        proyek Android dan konfigurasi Gradle
 ```
 
-## Step 2: Build and run your app
+Token disimpan di Android Keystore melalui `react-native-keychain`. `AsyncStorage` hanya menyimpan alamat server. Respons 401 menghapus sesi lokal, permintaan jaringan memiliki batas waktu 15 detik, dan token tidak dicetak ke log.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Versi utama
 
-### Android
+Versi yang dipasang di `package.json`:
 
-```sh
-# Using npm
-npm run android
+| Library | Versi |
+| --- | --- |
+| React Native | 0.89.0 |
+| React | 19.3.0 |
+| `@react-native-community/cli` | 21.1.2 |
+| `@react-navigation/native` | ^7.5.3 |
+| `@react-navigation/native-stack` | ^7.21.2 |
+| `react-native-screens` | ^4.31.0 |
+| `react-native-safe-area-context` | ^5.11.1 |
+| `react-native-keychain` | ^11.0.0 |
+| `@react-native-async-storage/async-storage` | ^3.1.1 |
 
-# OR using Yarn
-yarn android
-```
+Versi navigasi 7.x dan modul native di atas dipasang bersama React Native 0.89.0 dan autolinking CLI. Gunakan Node.js **22.13.0 atau lebih baru** sesuai `engines` di `package.json`.
 
-### iOS
+## Prasyarat Android
 
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
+- Node.js 22.13+ dan npm.
+- JDK 17 (`java -version`).
+- Android Studio dengan Android SDK Platform 37, Android Build Tools 37.0.0, serta platform-tools.
+- `ANDROID_HOME` menunjuk ke lokasi Android SDK (contoh macOS: `$HOME/Library/Android/sdk`). Tambahkan `$ANDROID_HOME/platform-tools` ke `PATH`. `ANDROID_SDK_ROOT` dapat diarahkan ke lokasi yang sama bila diwajibkan konfigurasi lokal.
+- Emulator Android 10+ atau perangkat Android 10+ dengan USB debugging aktif.
 
-```sh
-# Using npm
-npm run ios
+## Menjalankan aplikasi
 
-# OR using Yarn
-yarn ios
-```
-
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
-
-```sh
-npx react-native spm update
-```
-
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
+Dari folder `frontend/`:
 
 ```sh
-npx react-native spm add --deintegrate
+npm install
+npx react-native start
 ```
 
-#### Using CocoaPods instead
-
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
+Di terminal lain, jalankan emulator/perangkat yang sudah tersambung:
 
 ```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
+npx react-native run-android
 ```
 
-To switch an existing app from Swift Package Manager to CocoaPods, run:
+Atau jalankan melalui skrip `npm run android`. Jalankan pemeriksaan kode dengan `npm run typecheck`, `npm run lint`, dan `npm test -- --runInBand`.
+
+## Mengatur alamat server
+
+Layar **Pengaturan alamat server** tersedia dari halaman masuk dan menu aplikasi. Masukkan alamat dasar `http://host:port` atau `https://host:port` tanpa akhiran `/api`, path, query, atau kredensial. Nilai disimpan lokal dan dapat diubah tanpa membangun ulang APK.
+
+- Emulator Android mengakses localhost komputer melalui `http://10.0.2.2:8000` (nilai bawaan aplikasi).
+- Perangkat fisik memakai IP LAN komputer, misalnya `http://192.168.1.10:8000`; keduanya harus berada di Wi-Fi yang sama. Pastikan firewall mengizinkan koneksi dan server backend menerima koneksi LAN, misalnya jalankan Laravel dengan `php artisan serve --host=0.0.0.0 --port=8000`.
+- Aplikasi menyertakan izin `INTERNET` dan `android:usesCleartextTraffic="true"` untuk pengujian backend lokal via HTTP. Gunakan HTTPS untuk server produksi; jangan mengandalkan HTTP cleartext untuk data nyata.
+
+## Build APK lokal
+
+Debug:
 
 ```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
+cd android
+./gradlew assembleDebug
 ```
 
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+Release:
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+```sh
+cd android
+./gradlew assembleRelease
+```
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+Hasil build berada di:
 
-## Step 3: Modify your app
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+android/app/build/outputs/apk/release/app-release.apk
+```
 
-Now that you have successfully run the app, let's make changes!
+Konfigurasi memakai debug keystore (`android/app/debug.keystore`) untuk build debug. Jika variabel signing release tidak diisi, build release juga ditandatangani dengan debug key **hanya untuk pengujian internal**; APK tersebut tidak layak untuk distribusi produksi/Play Store.
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Untuk menandatangani build release dengan keystore milik Anda, atur variabel berikut di shell sebelum build. Jangan masukkan kata sandi atau keystore ke Git:
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+```sh
+export ANDROID_RELEASE_STORE_FILE="/path/aman/keystore.jks"
+export ANDROID_RELEASE_STORE_PASSWORD="kata-sandi-keystore"
+export ANDROID_RELEASE_KEY_ALIAS="alias-kunci"
+export ANDROID_RELEASE_KEY_PASSWORD="kata-sandi-kunci"
+cd android
+./gradlew assembleRelease
+```
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+Salin APK ke folder `release/` pada root repositori dari `frontend/`:
 
-## Congratulations! :tada:
+```sh
+mkdir -p ../release
+cp android/app/build/outputs/apk/debug/app-debug.apk ../release/permintaan-debug.apk
+# Untuk APK release, ganti sumbernya menjadi:
+# android/app/build/outputs/apk/release/app-release.apk
+```
 
-You've successfully run and modified your React Native App. :partying_face:
+Pasang APK debug ke emulator/perangkat tersambung:
 
-### Now what?
+```sh
+adb install -r ../release/permintaan-debug.apk
+```
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+Setelah aplikasi dibuka, masuk ke **Pengaturan alamat server**, atur URL sesuai emulator/perangkat, simpan, lalu masuk memakai akun yang tersedia di backend.
