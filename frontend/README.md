@@ -77,7 +77,7 @@ Pastikan baris versi mencetak `v22.13.1` atau lebih baru. Jangan jalankan Metro 
 
 Layar **Pengaturan alamat server** tersedia dari halaman masuk dan menu aplikasi. Masukkan alamat dasar `http://host:port` atau `https://host:port` tanpa akhiran `/api`, path, query, atau kredensial. Nilai disimpan lokal dan dapat diubah tanpa membangun ulang APK.
 
-- Emulator Android mengakses localhost komputer melalui `http://10.0.2.2:8000` (nilai bawaan aplikasi).
+- Nilai bawaan aplikasi mengarah ke server produksi `https://permintaan.direbahin.id`. Untuk backend lokal, emulator Android mengakses localhost komputer melalui `http://10.0.2.2:8000`.
 - Perangkat fisik memakai IP LAN komputer, misalnya `http://192.168.1.10:8000`; keduanya harus berada di Wi-Fi yang sama. Pastikan firewall mengizinkan koneksi dan server backend menerima koneksi LAN, misalnya jalankan Laravel dengan `php artisan serve --host=0.0.0.0 --port=8000`.
 - Aplikasi menyertakan izin `INTERNET` dan `android:usesCleartextTraffic="true"` untuk pengujian backend lokal via HTTP. Gunakan HTTPS untuk server produksi; jangan mengandalkan HTTP cleartext untuk data nyata.
 

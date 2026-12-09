@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export const DEFAULT_BASE_URL = 'http://10.0.2.2:8000';
+export const DEFAULT_BASE_URL = 'https://permintaan.direbahin.id';
 const BASE_URL_STORAGE_KEY = 'permintaan.baseUrl';
 
 export function normalizeBaseUrl(value: string): string {

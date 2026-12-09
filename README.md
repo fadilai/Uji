@@ -180,10 +180,10 @@ npx --yes --package=node@22.13.1 -c 'node --version && npm start'
 npx --yes --package=node@22.13.1 -c 'npm run android'
 ```
 
-Di aplikasi buka **Pengaturan alamat server** dan isi BASE_URL tanpa `/api`:
+Default aplikasi dan koleksi Postman mengarah ke server `https://permintaan.direbahin.id`. Di aplikasi, buka **Pengaturan alamat server** untuk mengubah BASE_URL tanpa `/api`:
 
-- Emulator: `http://10.0.2.2:8000`.
-- Perangkat fisik: `http://<IP-LAN-KOMPUTER>:8000`; perangkat dan komputer harus satu jaringan Wi-Fi.
+- Backend lokal pada emulator: `http://10.0.2.2:8000`.
+- Backend lokal pada perangkat fisik: `http://<IP-LAN-KOMPUTER>:8000`; perangkat dan komputer harus satu jaringan Wi-Fi.
 
 Aplikasi mengizinkan HTTP untuk pengujian lokal (`usesCleartextTraffic`). Untuk server nyata gunakan HTTPS. Token disimpan lewat Keychain Android; BASE_URL disimpan di AsyncStorage.
 
