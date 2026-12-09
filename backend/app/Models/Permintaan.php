@@ -8,9 +8,12 @@ use App\Enums\StatusPermintaan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Permintaan extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'permintaan';
 
     protected $fillable = [
@@ -34,6 +37,7 @@ class Permintaan extends Model
             'prioritas' => Prioritas::class,
             'status' => StatusPermintaan::class,
             'target_tanggal' => 'date',
+            'deleted_at' => 'datetime',
         ];
     }
 
