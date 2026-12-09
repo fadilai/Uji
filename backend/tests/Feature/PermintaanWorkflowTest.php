@@ -218,6 +218,99 @@ class PermintaanWorkflowTest extends TestCase
             ->assertSessionHasErrors('status');
     }
 
+    public function test_every_illegal_web_status_transition_is_rejected_with_a_clear_error(): void
+    {
+        [$operator, $unit] = $this->createOperator();
+        $admin = $this->createUser('admin-matrix', Peran::Admin, $unit);
+        $developer = $this->createUser('dev-matrix', Peran::Developer, $unit);
+
+        $actions = [
+            [
+                StatusPermintaan::Diverifikasi,
+                'permintaan.verify',
+                'patch',
+                $admin,
+                [],
+            ],
+            [
+                StatusPermintaan::Ditolak,
+                'permintaan.reject',
+                'patch',
+                $admin,
+                ['alasan_penolakan' => 'Alasan penolakan uji.'],
+            ],
+            [
+                StatusPermintaan::Disetujui,
+                'permintaan.approve',
+                'patch',
+                $admin,
+                [
+                    'prioritas' => Prioritas::Sedang->value,
+                    'developer_id' => $developer->id,
+                ],
+            ],
+            [
+                StatusPermintaan::Dikerjakan,
+                'permintaan.start-work',
+                'patch',
+                $developer,
+                [],
+            ],
+            [
+                StatusPermintaan::Selesai,
+                'permintaan.complete',
+                'patch',
+                $developer,
+                ['catatan' => 'Catatan penyelesaian uji.'],
+            ],
+        ];
+        $validSources = [
+            StatusPermintaan::Diverifikasi->value => StatusPermintaan::Diajukan,
+            StatusPermintaan::Ditolak->value => StatusPermintaan::Diajukan,
+            StatusPermintaan::Disetujui->value => StatusPermintaan::Diverifikasi,
+            StatusPermintaan::Dikerjakan->value => StatusPermintaan::Disetujui,
+            StatusPermintaan::Selesai->value => StatusPermintaan::Dikerjakan,
+        ];
+
+        foreach (StatusPermintaan::cases() as $sourceStatus) {
+            $permintaan = $this->createSubmittedRequest($operator);
+            $permintaan->update([
+                'status' => $sourceStatus,
+                'prioritas' => Prioritas::Sedang,
+                'developer_id' => $developer->id,
+            ]);
+
+            foreach ($actions as [$targetStatus, $routeName, $method, $actor, $payload]) {
+                if ($validSources[$targetStatus->value] === $sourceStatus) {
+                    continue;
+                }
+
+                $message = "Perpindahan status {$sourceStatus->value} ke {$targetStatus->value} tidak diizinkan.";
+                $url = route($routeName, $permintaan);
+                $response = $this->actingAs($actor)
+                    ->from(route('permintaan.show', $permintaan))
+                    ->{$method}($url, $payload);
+
+                $response->assertRedirect(route('permintaan.show', $permintaan))
+                    ->assertSessionHasErrors(['status' => $message]);
+
+                $this->assertSame($sourceStatus, $permintaan->fresh()->status);
+            }
+
+            if ($sourceStatus !== StatusPermintaan::Dikerjakan) {
+                $this->actingAs($developer)
+                    ->from(route('permintaan.show', $permintaan))
+                    ->post(route('permintaan.progress', $permintaan), [
+                        'catatan' => 'Catatan progres tidak boleh disimpan.',
+                    ])
+                    ->assertRedirect(route('permintaan.show', $permintaan))
+                    ->assertSessionHasErrors([
+                        'status' => 'Catatan progres hanya dapat ditambahkan saat permintaan sedang dikerjakan.',
+                    ]);
+            }
+        }
+    }
+
     public function test_invalid_attachment_type_and_size_are_rejected(): void
     {
         Storage::fake('private');

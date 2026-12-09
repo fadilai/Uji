@@ -46,7 +46,7 @@ Versi navigasi 7.x dan modul native di atas dipasang bersama React Native 0.89.0
 
 ## Menjalankan aplikasi
 
-Dari folder `frontend/`:
+Dari folder `frontend/`, gunakan Node.js 22.13+ untuk setiap perintah:
 
 ```sh
 npm install
@@ -60,6 +60,18 @@ npx react-native run-android
 ```
 
 Atau jalankan melalui skrip `npm run android`. Jalankan pemeriksaan kode dengan `npm run typecheck`, `npm run lint`, dan `npm test -- --runInBand`.
+
+Jika shell masih memakai Node 20 dan Node 22 belum dipasang secara global, gunakan Node 22.13.1 sementara pada **kedua** terminal:
+
+```sh
+# Terminal 1: Metro
+npx --yes --package=node@22.13.1 -c 'node --version && npm start'
+
+# Terminal 2: instal/build dan jalankan ke emulator
+npx --yes --package=node@22.13.1 -c 'npm run android'
+```
+
+Pastikan baris versi mencetak `v22.13.1` atau lebih baru. Jangan jalankan Metro dari terminal lama yang masih memakai Node 20.
 
 ## Mengatur alamat server
 

@@ -209,9 +209,17 @@
                     message.textContent = 'Menyimpan perubahan...';
 
                     try {
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                        if (!csrfToken) {
+                            throw new Error('Token keamanan tidak ditemukan. Muat ulang halaman.');
+                        }
+
                         const response = await fetch(form.action, {
                             method: 'POST',
-                            headers: { Accept: 'application/json' },
+                            headers: {
+                                Accept: 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
                             credentials: 'same-origin',
                             body: new FormData(form),
                         });

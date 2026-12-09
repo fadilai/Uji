@@ -8,6 +8,7 @@ use App\Enums\StatusPermintaan;
 use App\Models\PerangkatDaerah;
 use App\Models\Permintaan;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -43,6 +44,22 @@ class AuthenticationAndAuthorizationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_web_login_is_throttled_after_five_attempts(): void
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from('/login')->post('/login', [
+                'username' => 'unknown-user',
+                'password' => 'incorrect-password',
+            ])
+                ->assertRedirect('/login');
+        }
+
+        $this->post('/login', [
+            'username' => 'unknown-user',
+            'password' => 'incorrect-password',
+        ])->assertStatus(429);
+    }
+
     public function test_user_can_log_out_and_session_is_invalidated(): void
     {
         $unit = $this->createUnit('Diskominfo');
@@ -54,6 +71,20 @@ class AuthenticationAndAuthorizationTest extends TestCase
             ->assertSessionHas('status', 'Anda berhasil keluar.');
 
         $this->assertGuest();
+    }
+
+    public function test_ajax_status_forms_receive_a_csrf_header_token(): void
+    {
+        $unit = $this->createUnit('Diskominfo');
+        $admin = $this->createUser('admin-csrf', Peran::Admin, $unit);
+        $operator = $this->createUser('operator-csrf', Peran::Operator, $unit);
+        $permintaan = $this->createRequest($operator, $unit);
+
+        $this->actingAs($admin)
+            ->get(route('permintaan.show', $permintaan))
+            ->assertOk()
+            ->assertSee('<meta name="csrf-token"', false)
+            ->assertSee("'X-CSRF-TOKEN': csrfToken", false);
     }
 
     public function test_operator_cannot_view_a_request_from_another_agency(): void
@@ -91,6 +122,72 @@ class AuthenticationAndAuthorizationTest extends TestCase
         $this->actingAs($developer)
             ->get(route('permintaan.show', $permintaan))
             ->assertForbidden();
+    }
+
+    public function test_seeded_accounts_respect_web_and_api_request_idor_matrix(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $users = User::query()
+            ->whereIn('username', ['admin', 'dev1', 'dev2', 'operator.dinas', 'operator.kecamatan'])
+            ->get()
+            ->keyBy('username');
+        $dinas = $users['operator.dinas'];
+        $kecamatan = $users['operator.kecamatan'];
+        $developerOne = $users['dev1'];
+        $developerTwo = $users['dev2'];
+
+        $dinasRequest = Permintaan::query()
+            ->where('pemohon_id', $dinas->id)
+            ->whereNull('developer_id')
+            ->firstOrFail();
+        $kecamatanRequest = Permintaan::query()
+            ->where('pemohon_id', $kecamatan->id)
+            ->whereNull('developer_id')
+            ->firstOrFail();
+        $developerOneRequest = Permintaan::query()
+            ->where('developer_id', $developerOne->id)
+            ->firstOrFail();
+        $developerTwoRequest = Permintaan::query()
+            ->where('developer_id', $developerTwo->id)
+            ->firstOrFail();
+
+        $matrix = [
+            ['admin', $dinasRequest, 200],
+            ['admin', $kecamatanRequest, 200],
+            ['admin', $developerOneRequest, 200],
+            ['admin', $developerTwoRequest, 200],
+            ['operator.dinas', $dinasRequest, 200],
+            ['operator.dinas', $kecamatanRequest, 403],
+            ['operator.kecamatan', $kecamatanRequest, 200],
+            ['operator.kecamatan', $dinasRequest, 403],
+            ['dev1', $developerOneRequest, 200],
+            ['dev1', $developerTwoRequest, 403],
+            ['dev1', $dinasRequest, 403],
+            ['dev2', $developerTwoRequest, 200],
+            ['dev2', $developerOneRequest, 403],
+            ['dev2', $kecamatanRequest, 403],
+        ];
+        $tokens = [];
+
+        foreach ($matrix as [$username, $permintaan, $expectedStatus]) {
+            $user = $users[$username];
+            $tokens[$username] ??= $user->createToken('idor-audit')->plainTextToken;
+            $url = route('permintaan.show', $permintaan);
+
+            $webResponse = $this->actingAs($user)->get($url);
+            $webResponse->assertStatus($expectedStatus);
+
+            $apiResponse = $this->getJson(
+                "/api/permintaan/{$permintaan->id}",
+                ['Authorization' => 'Bearer '.$tokens[$username]],
+            );
+            $apiResponse->assertStatus($expectedStatus);
+
+            if ($expectedStatus === 200) {
+                $apiResponse->assertJsonPath('data.id', $permintaan->id);
+            }
+        }
     }
 
     public function test_role_middleware_blocks_other_role_dashboards(): void
