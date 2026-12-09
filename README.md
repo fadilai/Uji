@@ -1,65 +1,280 @@
-# KONTEKS PROYEK
-Saya sedang mengerjakan uji kompetensi Full Stack Developer (individu, 51 jam). Kamu membantu saya
-membangun prototipe "Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah" untuk
-Diskominfo. Saya harus bisa menjelaskan dan mengubah SETIAP baris kode tanpa AI saat sesi praktik,
-jadi tulis kode yang sederhana, rapi, idiomatik Laravel, dan beri komentar singkat pada logika penting.
+# Sistem Permintaan Pengembangan Aplikasi Perangkat Daerah
 
-# STACK (WAJIB)
-- Backend: Laravel (versi terbaru yang stabil), PHP 8.2+, MVC, migration, seeder, Eloquent ORM
-- Database: MySQL 8
-- Web: Blade + HTML5/CSS3/JavaScript + Bootstrap 5 + DataTables (jQuery boleh)
-- API: Laravel Sanctum (token Bearer), respons JSON seragam
-- Mobile: React Native CLI (BUKAN Expo), Android saja, Android 10+, bahasa TypeScript
-- Zona waktu Asia/Jakarta, bahasa antarmuka Bahasa Indonesia
-- Struktur repo: /backend /mobile /docs /release README.md
+Prototipe full-stack untuk mengajukan, melacak, memproses, dan mengaudit permintaan pengembangan aplikasi perangkat daerah. Antarmuka dan pesan aplikasi menggunakan Bahasa Indonesia.
 
-# DOMAIN
-Peran: admin (Admin Diskominfo), developer, operator (Operator perangkat daerah).
-Status: diajukan, diverifikasi, ditolak, disetujui, dikerjakan, selesai.
+## Identitas dan versi
 
-Perpindahan status yang SAH (selain ini harus ditolak server dengan pesan galat jelas):
-| Dari | Ke | Oleh | Syarat |
-| (baru) | diajukan | operator | form valid |
-| diajukan | diverifikasi | admin | - |
-| diajukan | ditolak | admin | alasan penolakan wajib |
-| diverifikasi | disetujui | admin | prioritas DAN developer sudah ditetapkan |
-| disetujui | dikerjakan | developer yang ditugaskan | - |
-| dikerjakan | selesai | developer yang ditugaskan | catatan penyelesaian wajib |
+| Kolom | Nilai |
+|---|---|
+| Nama peserta | **[ISI NAMA PESERTA]** |
+| Laravel | 13.46.0 (terpasang; `composer.json` mensyaratkan `^13.17`) |
+| PHP | 8.5.10 pada lingkungan pengembangan; minimum proyek PHP 8.3 |
+| MySQL | Target MySQL 8.0+; server lokal yang terdeteksi adalah MariaDB 12.0.2, bukan MySQL Oracle |
+| React Native CLI | 21.1.2 |
+| React Native | 0.89.0 |
+| Android | Minimum Android 10 (SDK 29); build menggunakan Android SDK 37 |
+| Zona waktu / locale | Asia/Jakarta / `id` |
 
-Hak akses:
-- admin: kelola user & perangkat daerah, lihat semua permintaan, verifikasi/tolak, set prioritas, tugaskan developer. TIDAK boleh mengubah status dikerjakan/selesai.
-- developer: hanya melihat permintaan yang ditugaskan kepadanya, ubah status dikerjakan/selesai, tambah catatan progres. TIDAK boleh verifikasi/tolak.
-- operator: buat/ubah/hapus permintaan MILIKNYA hanya saat status "diajukan"; lihat status & riwayat permintaan perangkat daerahnya saja. TIDAK boleh mengubah status.
-- Tidak ada peran yang boleh menghapus riwayat_status.
-- Pembatasan WAJIB di backend (route middleware, policy, controller), bukan sekadar menyembunyikan tombol.
+> **Catatan versi database:** pengujian Feature PHPUnit memakai SQLite in-memory seperti konfigurasi `phpunit.xml`. Migrasi lokal tercatat berjalan pada MariaDB 12.0.2. Versi server MySQL 8.0 yang terpisah belum diverifikasi.
 
-# SKEMA DATABASE (nama boleh disesuaikan, atribut minimum ini wajib)
-- perangkat_daerah: id, nama, kode, jenis (dinas/badan/kecamatan)
-- users: id, nama, username (unik), email, password (hash), peran, perangkat_daerah_id (nullable, untuk operator)
-- permintaan: id, nomor (unik, format REQ-2026-0001), judul, jenis (aplikasi_baru/pengembangan_fitur/perbaikan_bug),
-  deskripsi, target_tanggal, prioritas (rendah/sedang/tinggi, nullable), status, alasan_penolakan (nullable),
-  perangkat_daerah_id, pemohon_id, developer_id (nullable), timestamps
-- riwayat_status: id, permintaan_id, status_dari (nullable), status_ke, user_id, catatan, waktu
-- lampiran: id, permintaan_id, nama_file, path, ukuran, tipe
-Wajib: foreign key, indeks pada kolom relasi & kolom yang dicari (status, nomor, judul, perangkat_daerah_id, developer_id).
+## Arsitektur
 
-# KEAMANAN MINIMUM
-- Eloquent/query terparameter (anti SQL injection), output Blade di-escape (anti XSS), CSRF aktif di semua form web
-- Password di-hash bcrypt/argon2, tidak ada password/token tersimpan atau tercatat di log/respons
-- Halaman & endpoint terbatas tidak bisa dibuka hanya dengan mengganti URL/ID (cek policy di setiap aksi, cegah IDOR)
-- Upload: hanya PDF/JPG/PNG, maks 2 MB, simpan di storage PRIVAT (bukan folder publik yang bisa dieksekusi), unduh lewat controller yang mengecek hak akses, nama file di-generate acak
-- APP_DEBUG=false di produksi, tidak ada stack trace di respons API
-- Kredensial hanya di .env (JANGAN di-commit), sediakan backend/.env.example
+```mermaid
+flowchart LR
+    Browser["Browser web<br/>Blade + Bootstrap + DataTables"]
+    Android["Aplikasi Android<br/>React Native CLI + TypeScript"]
+    API["REST API<br/>Laravel Sanctum"]
+    Web["Aplikasi web<br/>Laravel MVC + sesi"]
+    Services["Policy + service alur status"]
+    DB[("MySQL-compatible database")]
+    Private["Lampiran privat<br/>storage/app/private"]
 
-# STANDAR RESPONS API
-Semua respons JSON: { "success": bool, "message": string, "data": object|array|null, "meta": {page, per_page, total} (jika paginasi) }
-Error: success=false + message jelas. Kode HTTP: 200, 401 (token salah/tidak ada/login gagal), 403 (tidak berhak),
-404 (tidak ditemukan), 422 (validasi, sertakan objek "errors" per field), 500 (tanpa stack trace).
+    Browser --> Web
+    Android --> API
+    API --> Services
+    Web --> Services
+    Services --> DB
+    Web --> DB
+    API --> DB
+    Web --> Private
+    API --> Private
+```
 
-# ATURAN KERJA UNTUK KAMU (AI)
-1. Kerjakan HANYA fase yang saya minta. Jangan menambah fitur di luar permintaan.
-2. Sebelum menulis kode, tulis rencana singkat (daftar berkas yang akan dibuat/diubah).
-3. Setelah selesai, berikan: (a) daftar berkas, (b) perintah untuk menjalankan, (c) cara menguji manual, (d) hal yang belum selesai/risiko.
-4. Jangan mengarang kredensial/data nyata. Data uji fiktif.
-5. Jika ada ambiguitas, pilih opsi paling sederhana dan sebutkan asumsinya.
-6. Prioritaskan alur end-to-end yang berjalan di atas fitur tambahan.
+Komponen ada pada folder:
+
+```text
+backend/        Laravel, web, REST API, migrasi, seeder, dan tes
+frontend/       Aplikasi mobile Android React Native CLI
+docs/           ERD, Postman collection, pernyataan AI, checklist fresh clone
+release/        APK hasil build lokal; APK diabaikan Git dan dipublikasikan sebagai aset GitHub Release
+```
+
+**Lokasi mobile sengaja tetap `frontend/`**, sesuai keputusan sebelumnya agar proyek React Native yang sudah ada tidak dipindahkan. Karena checklist pengumpulan menyebut `/mobile`, lokasi tersebut belum sesuai dan perlu diputuskan sebelum pengumpulan. Tidak ada salinan kedua atau symlink yang dapat membingungkan build.
+
+## Kebutuhan sistem
+
+- Git.
+- PHP 8.3+ dan ekstensi yang diminta Laravel/Composer, termasuk PDO MySQL untuk koneksi database.
+- Composer 2.
+- MySQL 8.0+ (atau MariaDB yang kompatibel untuk pengembangan).
+- Node.js 22.13+ dan npm.
+- JDK 17, Android Studio, Android SDK Platform 37 dan Build Tools 37.0.0.
+- Android emulator 10+ atau perangkat fisik Android 10+.
+
+Pastikan `ANDROID_HOME` menunjuk ke Android SDK, misalnya:
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
+```
+
+## Instalasi backend dari clone baru
+
+```sh
+git clone <URL-REPOSITORI> UjiKompetensi
+cd UjiKompetensi/backend
+composer install
+cp .env.example .env
+```
+
+Buat database kosong, misalnya dengan klien MySQL:
+
+```sql
+CREATE DATABASE sistem_permintaan
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+```
+
+Edit `backend/.env` secara lokal: isi `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai database Anda. `.env` tidak boleh dimasukkan ke Git. Setelah itu jalankan:
+
+```sh
+php artisan key:generate
+php artisan migrate --seed
+php artisan test
+php artisan route:list --path=api
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Web tersedia di `http://127.0.0.1:8000`. Endpoint API berada di origin yang sama. `storage:link` **tidak diperlukan** untuk lampiran permintaan: lampiran disimpan privat dan hanya disajikan melalui route unduh berpolicy. Perintah `php artisan storage:link` hanya relevan bila kelak ada aset yang memang boleh dipublikasikan.
+
+`artisan serve` ditujukan untuk pengembangan. Untuk deployment, arahkan Nginx/Apache ke `backend/public`, gunakan HTTPS, atur `APP_ENV=production`, `APP_DEBUG=false`, serta isi seluruh konfigurasi rahasia pada environment server.
+
+## Akun uji seeder
+
+Jalankan seeder hanya pada database lokal/pengujian. Kredensial tetap ini tidak aman untuk penggunaan produksi.
+
+| Peran | Username | Password | Perangkat daerah |
+|---|---|---|---|
+| Admin | `admin` | `Admin#2026` | Diskominfo |
+| Developer | `dev1` | `Dev#2026` | Diskominfo |
+| Developer | `dev2` | `Dev#2026` | Diskominfo |
+| Operator | `operator.dinas` | `Operator#2026` | Dinas Contoh A |
+| Operator | `operator.kecamatan` | `Operator#2026` | Kecamatan Contoh B |
+
+## API mobile
+
+Semua endpoint mengembalikan envelope JSON `{ success, message, data, meta }`. API login dibatasi 5 percobaan per menit. Token Bearer diperoleh dari `data.token`; jangan simpan atau bagikan token di log/riwayat shell.
+
+| Metode | Endpoint | Auth | Fungsi |
+|---|---|---|---|
+| `POST` | `/api/login` | Tidak | Login dengan `username` atau `email` dan `password` |
+| `POST` | `/api/logout` | Bearer | Cabut token aktif saja |
+| `GET` | `/api/me` | Bearer | Data pengguna tanpa password/token |
+| `GET` | `/api/permintaan` | Bearer | Daftar sesuai role; mendukung `status`, `page`, `per_page` |
+| `GET` | `/api/permintaan/{id}` | Bearer | Detail, riwayat, lampiran; akses tak berhak mendapat 403 |
+
+Contoh berikut memakai akun lokal saja:
+
+```sh
+BASE_URL=http://127.0.0.1:8000
+
+# Login; salin data.token dari respons untuk dipakai pada variabel TOKEN.
+curl -sS -X POST "$BASE_URL/api/login" \
+  -H 'Accept: application/json' -H 'Content-Type: application/json' \
+  -d '{"username":"operator.dinas","password":"Operator#2026"}'
+
+TOKEN='<TOKEN-DARI-RESPONS-LOGIN>'
+
+# Profil pengguna
+curl -sS "$BASE_URL/api/me" -H "Authorization: Bearer $TOKEN" \
+  -H 'Accept: application/json'
+
+# Daftar, filter status, dan paginasi
+curl -sS "$BASE_URL/api/permintaan?status=selesai&page=1&per_page=10" \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
+
+# Detail (ganti 1 dengan ID yang berhak diakses)
+curl -sS "$BASE_URL/api/permintaan/1" \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
+
+# Logout
+curl -sS -X POST "$BASE_URL/api/logout" \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json'
+```
+
+Koleksi Postman dengan variabel `{{base_url}}`/`{{token}}` ada di [`docs/postman_collection.json`](docs/postman_collection.json). ERD dan langkah ekspor Mermaid ada di [`docs/erd.md`](docs/erd.md).
+
+## Aplikasi Android
+
+Proyek React Native CLI bare workflow ada di `frontend/`; Expo tidak digunakan. Dari root repositori:
+
+```sh
+cd frontend
+npm install
+npx react-native start
+```
+
+Di terminal kedua, dari `frontend/`:
+
+```sh
+npx react-native run-android
+```
+
+Node.js 22.13+ wajib untuk Metro. Jika `node --version` masih menunjukkan Node 20:
+
+```sh
+# Terminal 1
+npx --yes --package=node@22.13.1 -c 'node --version && npm start'
+
+# Terminal 2
+npx --yes --package=node@22.13.1 -c 'npm run android'
+```
+
+Di aplikasi buka **Pengaturan alamat server** dan isi BASE_URL tanpa `/api`:
+
+- Emulator: `http://10.0.2.2:8000`.
+- Perangkat fisik: `http://<IP-LAN-KOMPUTER>:8000`; perangkat dan komputer harus satu jaringan Wi-Fi.
+
+Aplikasi mengizinkan HTTP untuk pengujian lokal (`usesCleartextTraffic`). Untuk server nyata gunakan HTTPS. Token disimpan lewat Keychain Android; BASE_URL disimpan di AsyncStorage.
+
+Build APK lokal dan salin ke `release/`. Berkas APK sengaja tidak dimasukkan ke riwayat Git karena batas ukuran GitHub; unggah keduanya melalui **GitHub → Releases → Draft a new release → Attach binaries**:
+
+```sh
+cd frontend/android
+./gradlew assembleDebug assembleRelease
+cd ../..
+mkdir -p release
+cp frontend/android/app/build/outputs/apk/debug/app-debug.apk release/permintaan-debug.apk
+cp frontend/android/app/build/outputs/apk/release/app-release.apk release/permintaan-release-debug-signed.apk
+```
+
+Jika shell memakai Node 20, jalankan Gradle melalui Node 22:
+
+```sh
+npx --yes --package=node@22.13.1 -c 'cd frontend/android && ./gradlew assembleDebug assembleRelease'
+```
+
+Pasang APK debug:
+
+```sh
+adb install -r release/permintaan-debug.apk
+```
+
+Build release saat ini menggunakan debug keystore bila variabel signing khusus tidak disediakan. APK tersebut hanya untuk uji internal, **bukan** rilis produksi/Play Store. Atur `ANDROID_RELEASE_STORE_FILE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, dan `ANDROID_RELEASE_KEY_PASSWORD` untuk signing milik Anda. Lihat detail di [`frontend/README.md`](frontend/README.md).
+
+## Verifikasi
+
+```sh
+cd backend
+php artisan test
+vendor/bin/pint --test
+```
+
+```sh
+cd frontend
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+```
+
+Daftar langkah dan hasil simulasi clone baru ada di [`docs/fresh-clone-checklist.md`](docs/fresh-clone-checklist.md).
+
+## Library dan aset pihak ketiga
+
+- **Backend:** Laravel Framework 13.46.0, Laravel Sanctum 4.x, PHPUnit 12.5.
+- **Web:** Bootstrap 5.3.8, DataTables 2.3.6, jQuery 3.7.1 melalui CDN; tidak memakai template admin berlisensi.
+- **Mobile:** React Native 0.89.0, React 19.3.0, React Native Community CLI 21.1.2, React Navigation 7.x, `react-native-screens` 4.31.0, `react-native-safe-area-context` 5.11.1, `react-native-keychain` 11.0.0, AsyncStorage 3.1.1.
+
+## Log Kejujuran
+
+### Selesai
+
+- Migrasi, model, seeder, role/policy, autentikasi sesi, CRUD web, transisi status, riwayat status, dan lampiran privat.
+- API Sanctum untuk login/logout/profil/daftar/detail, pembatasan akses, respons JSON, Postman collection, dan tes Feature.
+- Mobile Android untuk login, daftar terfilter dan berpaginasi, detail/timeline, pengaturan BASE_URL, serta sesi/token aman.
+- APK debug dan release berhasil dibuat lokal; lint, typecheck, dan tes otomatis telah dijalankan.
+
+### Belum dilakukan atau batasan yang diketahui
+
+- Folder mobile masih bernama `/frontend`, bukan `/mobile`, mengikuti keputusan sebelumnya. Daftar pengumpulan yang mengharuskan `/mobile` belum terpenuhi sampai lokasi disepakati.
+- API tidak memiliki endpoint untuk membuat permintaan atau mengubah status; mobile juga belum menyediakan operasi tersebut. Endpoint mutasi status API tidak termasuk lima endpoint inti yang ditetapkan.
+- Mobile menampilkan informasi lampiran dari API, tetapi belum mengunduh lampiran.
+- APK release yang tersedia ditandatangani dengan debug key dan tidak layak untuk produksi.
+- MySQL Oracle 8 belum diuji di sesi ini; server lokal MariaDB 12.0.2 tersedia, sedangkan tes PHPUnit memakai SQLite in-memory.
+- Belum ada tangkapan layar emulator di `docs/screenshots/`; direktori itu disarankan untuk bukti pengumpulan.
+- Konfigurasi deployment Nginx/Apache, domain, TLS, dan keystore produksi harus disesuaikan oleh pengelola lingkungan tujuan.
+
+## Daftar periksa pengumpulan
+
+| Item | Status saat dokumentasi dibuat |
+|---|---|
+| `/backend` | Ada |
+| `/mobile` | Belum ada; aplikasi ada di `/frontend` sesuai keputusan sebelumnya |
+| APK untuk rilis | Ada lokal di `/release`; tidak dilacak Git. Unggah sebagai aset GitHub Release; release memakai debug signing |
+| `README.md` | Ada |
+| `/docs/erd.*` | Ada: `docs/erd.md` |
+| `/docs/postman_collection.json` | Ada |
+| `/docs/pernyataan-ai.md` | Ada; lengkapi nama, verifikasi, tanggal, dan tanda tangan |
+| `/backend/.env.example` | Ada; `.env` asli tidak dikumpulkan |
+| `/docs/screenshots/` | Belum ada; tambahkan tangkapan layar nyata bila diwajibkan |
+| Tag `snapshot-10des` | Belum dibuat |
+| Satu ZIP | Belum dibuat |
+
+Setelah perubahan siap dan sudah di-commit, buat tag snapshot. `git archive` berisi berkas sumber yang dilacak Git, bukan APK yang diabaikan:
+
+```sh
+git tag -a snapshot-10des -m "Snapshot pengumpulan 10 Desember 2026"
+git archive --format=zip --output=../UjiKompetensi-source-snapshot-10des.zip snapshot-10des
+```
+
+Lampirkan APK dari `release/` ke GitHub Release dengan tag yang sama. Jika panitia meminta **satu ZIP** yang berisi sumber dan APK, ekstrak arsip sumber ke folder sementara, salin APK ke subfolder `release/`, lalu ZIP folder tersebut. Jangan menambahkan APK besar ke riwayat Git.
