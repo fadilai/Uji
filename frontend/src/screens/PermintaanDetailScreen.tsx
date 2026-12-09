@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  RefreshControl,
+  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -25,20 +28,42 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime())
     ? value
     : date.toLocaleString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
 }
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
-  return `${(bytes / 1024).toFixed(1)} KB`;
+function getPriorityStyle(priority: string | null | undefined) {
+  const normalized = (priority ?? '').toLowerCase();
+  if (normalized.includes('tinggi') || normalized.includes('high') || normalized.includes('urgent')) {
+    return { bg: '#FEF3F2', text: '#B42318', border: '#FECDCA' };
+  }
+  if (normalized.includes('sedang') || normalized.includes('medium')) {
+    return { bg: '#FFFAEB', text: '#B54708', border: '#FEDF89' };
+  }
+  return { bg: '#F1F5F9', text: '#475569', border: '#E2E8F0' };
+}
+
+function getFileExtensionLabel(fileName: string, mimeType: string): string {
+  const parts = fileName.split('.');
+  if (parts.length > 1) {
+    return parts.pop()?.toUpperCase().slice(0, 4) ?? 'FILE';
+  }
+  const mimePart = mimeType.split('/').pop();
+  return mimePart ? mimePart.toUpperCase().slice(0, 4) : 'FILE';
 }
 
 export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
@@ -46,23 +71,33 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
   const [detail, setDetail] = useState<PermintaanDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const loadDetail = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await permintaanService.detail(id);
-      setDetail(response.data);
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : 'Detail permintaan tidak dapat dimuat.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [id]);
+  const loadDetail = useCallback(
+    async (refresh = false) => {
+      if (refresh) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
+      }
+      setError(null);
+
+      try {
+        const response = await permintaanService.detail(id);
+        setDetail(response.data);
+      } catch (loadError) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Detail permintaan tidak dapat dimuat.',
+        );
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [id],
+  );
 
   useEffect(() => {
     loadDetail();
@@ -77,174 +112,440 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
   }
 
   if (detail === null) {
-    return <ErrorState message="Detail permintaan tidak tersedia." onRetry={() => loadDetail()} />;
+    return (
+      <ErrorState
+        message="Detail permintaan tidak tersedia."
+        onRetry={() => loadDetail()}
+      />
+    );
   }
 
-  return (
-    <ScrollView contentContainerStyle={styles.content}>
-      {error ? <ErrorState message={error} onRetry={() => loadDetail()} /> : null}
-      <View style={styles.card}>
-        <Text style={styles.number}>{detail.nomor}</Text>
-        <Text style={styles.title}>{detail.judul}</Text>
-        <View style={styles.badgeRow}>
-          <StatusBadge status={detail.status} />
-          {detail.prioritas ? (
-            <Text style={styles.priority}>Prioritas {detail.prioritas}</Text>
-          ) : null}
-        </View>
-        <Text style={styles.label}>Perangkat daerah</Text>
-        <Text style={styles.value}>{detail.perangkat_daerah ?? 'Tidak tersedia'}</Text>
-        <Text style={styles.label}>Jenis permintaan</Text>
-        <Text style={styles.value}>{detail.jenis.replace(/_/g, ' ')}</Text>
-        <Text style={styles.label}>Target tanggal</Text>
-        <Text style={styles.value}>{formatDate(detail.target_tanggal)}</Text>
-        <Text style={styles.label}>Deskripsi</Text>
-        <Text style={styles.description}>{detail.deskripsi}</Text>
-        {detail.alasan_penolakan ? (
-          <>
-            <Text style={styles.label}>Alasan penolakan</Text>
-            <Text style={styles.description}>{detail.alasan_penolakan}</Text>
-          </>
-        ) : null}
-        <Text style={styles.label}>Pemohon</Text>
-        <Text style={styles.value}>{detail.pemohon?.nama ?? 'Tidak tersedia'}</Text>
-        <Text style={styles.label}>Developer</Text>
-        <Text style={styles.value}>{detail.developer?.nama ?? 'Belum ditugaskan'}</Text>
-      </View>
+  const priorityTheme = getPriorityStyle(detail.prioritas);
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Riwayat Status</Text>
-        {detail.riwayat_status.length === 0 ? (
-          <Text style={styles.muted}>Belum ada riwayat status.</Text>
-        ) : (
-          detail.riwayat_status.map((item, index) => (
-            <View key={item.id} style={styles.timelineRow}>
-              <View style={styles.timelineMarker}>
-                <View style={styles.timelineDot} />
-                {index < detail.riwayat_status.length - 1 ? (
-                  <View style={styles.timelineLine} />
-                ) : null}
-              </View>
-              <View style={styles.timelineBody}>
-                <StatusBadge status={item.status_ke} />
-                <Text style={styles.timelineActor}>{item.user.nama}</Text>
-                <Text style={styles.timelineDate}>{formatDate(item.waktu)}</Text>
-                {item.catatan ? <Text style={styles.description}>{item.catatan}</Text> : null}
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            colors={[colors.primary]}
+            onRefresh={() => loadDetail(true)}
+            refreshing={isRefreshing}
+            tintColor={colors.primary}
+          />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        {error ? (
+          <View style={styles.errorWrapper}>
+            <ErrorState message={error} onRetry={() => loadDetail()} />
+          </View>
+        ) : null}
+
+        {/* Kartu Utama: Header & Ringkasan Informasi */}
+        <View style={styles.card}>
+          <View style={styles.topMetaRow}>
+            <View style={styles.numberBadge}>
+              <Text style={styles.number}>#{detail.nomor}</Text>
+            </View>
+            <StatusBadge status={detail.status} />
+          </View>
+
+          <Text style={styles.title}>{detail.judul}</Text>
+
+          {detail.prioritas ? (
+            <View style={styles.priorityRow}>
+              <View
+                style={[
+                  styles.priorityPill,
+                  {
+                    backgroundColor: priorityTheme.bg,
+                    borderColor: priorityTheme.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.priorityText, { color: priorityTheme.text }]}>
+                  Prioritas {detail.prioritas}
+                </Text>
               </View>
             </View>
-          ))
-        )}
-      </View>
+          ) : null}
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Lampiran</Text>
-        {detail.lampiran.length === 0 ? (
-          <Text style={styles.muted}>Tidak ada lampiran.</Text>
-        ) : (
-          detail.lampiran.map((attachment) => (
-            <View key={attachment.id} style={styles.attachment}>
-              <Text style={styles.attachmentName}>{attachment.nama_file}</Text>
-              <Text style={styles.muted}>
-                {formatSize(attachment.ukuran)} · {attachment.tipe}
+          <View style={styles.divider} />
+
+          {/* Grid Metadata 2 Kolom */}
+          <View style={styles.metaGrid}>
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Jenis Permintaan</Text>
+              <Text style={styles.metaValue}>
+                {detail.jenis.replace(/_/g, ' ')}
               </Text>
             </View>
-          ))
-        )}
-      </View>
-    </ScrollView>
+
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Target Tanggal</Text>
+              <Text style={styles.metaValue}>
+                {formatDate(detail.target_tanggal)}
+              </Text>
+            </View>
+
+            <View style={styles.metaItemFull}>
+              <Text style={styles.metaLabel}>Perangkat Daerah</Text>
+              <Text style={styles.metaValue}>
+                {detail.perangkat_daerah ?? 'Tidak tersedia'}
+              </Text>
+            </View>
+
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Pemohon</Text>
+              <Text style={styles.metaValue}>
+                {detail.pemohon?.nama ?? 'Tidak tersedia'}
+              </Text>
+            </View>
+
+            <View style={styles.metaItem}>
+              <Text style={styles.metaLabel}>Developer</Text>
+              <Text style={styles.metaValue}>
+                {detail.developer?.nama ?? 'Belum ditugaskan'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          {/* Deskripsi */}
+          <Text style={styles.metaLabel}>Deskripsi Permintaan</Text>
+          <View style={styles.descriptionBox}>
+            <Text style={styles.description}>{detail.deskripsi}</Text>
+          </View>
+
+          {/* Alasan Penolakan (jika ada) */}
+          {detail.alasan_penolakan ? (
+            <View style={styles.rejectionBox}>
+              <Text style={styles.rejectionTitle}>Alasan Penolakan</Text>
+              <Text style={styles.rejectionText}>{detail.alasan_penolakan}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Kartu Riwayat Status */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Riwayat Status</Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countBadgeText}>
+                {detail.riwayat_status.length}
+              </Text>
+            </View>
+          </View>
+
+          {detail.riwayat_status.length === 0 ? (
+            <Text style={styles.muted}>Belum ada riwayat status.</Text>
+          ) : (
+            <View style={styles.timelineContainer}>
+              {detail.riwayat_status.map((item, index) => {
+                const isFirst = index === 0;
+                const isLast = index === detail.riwayat_status.length - 1;
+
+                return (
+                  <View key={item.id} style={styles.timelineRow}>
+                    <View style={styles.timelineMarker}>
+                      <View
+                        style={[
+                          styles.timelineDotOuter,
+                          isFirst && styles.timelineDotOuterActive,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.timelineDotInner,
+                            isFirst && styles.timelineDotInnerActive,
+                          ]}
+                        />
+                      </View>
+                      {!isLast ? <View style={styles.timelineLine} /> : null}
+                    </View>
+
+                    <View
+                      style={[
+                        styles.timelineBody,
+                        isLast && styles.timelineBodyLast,
+                      ]}
+                    >
+                      <View style={styles.timelineTopRow}>
+                        <StatusBadge status={item.status_ke} />
+                        <Text style={styles.timelineDate}>
+                          {formatDate(item.waktu)}
+                        </Text>
+                      </View>
+
+                      <Text style={styles.timelineActor}>
+                        Oleh {item.user.nama}
+                      </Text>
+
+                      {item.catatan ? (
+                        <View style={styles.noteBubble}>
+                          <Text style={styles.noteText}>{item.catatan}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </View>
+
+        {/* Kartu Lampiran */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Lampiran</Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countBadgeText}>{detail.lampiran.length}</Text>
+            </View>
+          </View>
+
+          {detail.lampiran.length === 0 ? (
+            <Text style={styles.muted}>Tidak ada lampiran yang disertakan.</Text>
+          ) : (
+            <View style={styles.attachmentList}>
+              {detail.lampiran.map((attachment) => (
+                <View key={attachment.id} style={styles.attachmentCard}>
+                  <View style={styles.fileBadge}>
+                    <Text style={styles.fileBadgeText}>
+                      {getFileExtensionLabel(
+                        attachment.nama_file,
+                        attachment.tipe,
+                      )}
+                    </Text>
+                  </View>
+                  <View style={styles.attachmentInfo}>
+                    <Text style={styles.attachmentName} numberOfLines={1}>
+                      {attachment.nama_file}
+                    </Text>
+                    <Text style={styles.attachmentMeta}>
+                      {formatSize(attachment.ukuran)} · {attachment.tipe}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: '#F4F6F9',
+    flex: 1,
+  },
   content: {
-    padding: 16,
-    paddingBottom: 30,
+    padding: 20,
+    paddingBottom: 36,
+  },
+  errorWrapper: {
+    marginBottom: 14,
   },
   card: {
     backgroundColor: colors.surface,
-    borderColor: '#E4E7EC',
-    borderRadius: 12,
+    borderColor: '#EEF2F6',
+    borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 14,
-    padding: 16,
+    elevation: 3,
+    marginBottom: 16,
+    padding: 20,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+  },
+  topMetaRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  numberBadge: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   number: {
     color: colors.primary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
+    letterSpacing: 0.3,
   },
   title: {
     color: colors.text,
     fontSize: 20,
     fontWeight: '800',
-    lineHeight: 27,
-    marginTop: 7,
+    lineHeight: 28,
+    marginTop: 14,
   },
-  badgeRow: {
-    alignItems: 'center',
+  priorityRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 12,
+    marginTop: 10,
   },
-  priority: {
-    color: colors.muted,
-    fontSize: 12,
-    textTransform: 'capitalize',
+  priorityPill: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  label: {
-    color: colors.muted,
+  priorityText: {
     fontSize: 12,
     fontWeight: '700',
-    marginTop: 16,
+    textTransform: 'capitalize',
   },
-  value: {
+  divider: {
+    backgroundColor: '#F1F5F9',
+    height: 1,
+    marginVertical: 18,
+  },
+  metaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 16,
+  },
+  metaItem: {
+    paddingRight: 10,
+    width: '50%',
+  },
+  metaItemFull: {
+    width: '100%',
+  },
+  metaLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
+  },
+  metaValue: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
     marginTop: 4,
     textTransform: 'capitalize',
+  },
+  descriptionBox: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 8,
+    padding: 14,
   },
   description: {
     color: colors.text,
     fontSize: 14,
-    lineHeight: 21,
-    marginTop: 7,
+    lineHeight: 22,
+  },
+  rejectionBox: {
+    backgroundColor: '#FEF3F2',
+    borderColor: '#FECDCA',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 16,
+    padding: 14,
+  },
+  rejectionTitle: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+    textTransform: 'uppercase',
+  },
+  rejectionText: {
+    color: '#912018',
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
+  },
+  sectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 18,
   },
   sectionTitle: {
     color: colors.text,
     fontSize: 17,
     fontWeight: '800',
-    marginBottom: 16,
+  },
+  countBadge: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  countBadgeText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
   },
   muted: {
     color: colors.muted,
+    fontSize: 14,
     lineHeight: 20,
+  },
+  timelineContainer: {
+    paddingTop: 2,
   },
   timelineRow: {
     flexDirection: 'row',
-    minHeight: 88,
   },
   timelineMarker: {
     alignItems: 'center',
-    marginRight: 13,
+    marginRight: 14,
+    width: 20,
+  },
+  timelineDotOuter: {
+    alignItems: 'center',
+    backgroundColor: '#E2E8F0',
+    borderRadius: 9,
+    height: 18,
+    justifyContent: 'center',
+    marginTop: 3,
     width: 18,
   },
-  timelineDot: {
+  timelineDotOuterActive: {
+    backgroundColor: '#DBEAFE',
+  },
+  timelineDotInner: {
+    backgroundColor: '#94A3B8',
+    borderRadius: 4,
+    height: 8,
+    width: 8,
+  },
+  timelineDotInnerActive: {
     backgroundColor: colors.primary,
-    borderRadius: 6,
-    height: 12,
-    marginTop: 4,
-    width: 12,
   },
   timelineLine: {
-    backgroundColor: '#D0D5DD',
+    backgroundColor: '#E2E8F0',
     flex: 1,
-    marginTop: 4,
+    marginVertical: 4,
     width: 2,
   },
   timelineBody: {
     flex: 1,
-    paddingBottom: 18,
+    paddingBottom: 22,
+  },
+  timelineBodyLast: {
+    paddingBottom: 4,
+  },
+  timelineTopRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'space-between',
   },
   timelineActor: {
     color: colors.text,
@@ -255,15 +556,59 @@ const styles = StyleSheet.create({
   timelineDate: {
     color: colors.muted,
     fontSize: 12,
-    marginTop: 3,
   },
-  attachment: {
-    borderTopColor: '#EAECF0',
-    borderTopWidth: 1,
-    paddingVertical: 11,
+  noteBubble: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 8,
+    padding: 10,
+  },
+  noteText: {
+    color: colors.text,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  attachmentList: {
+    gap: 10,
+  },
+  attachmentCard: {
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    padding: 12,
+  },
+  fileBadge: {
+    alignItems: 'center',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+    borderRadius: 10,
+    borderWidth: 1,
+    height: 42,
+    justifyContent: 'center',
+    marginRight: 12,
+    width: 46,
+  },
+  fileBadgeText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  attachmentInfo: {
+    flex: 1,
   },
   attachmentName: {
     color: colors.text,
+    fontSize: 14,
     fontWeight: '700',
+  },
+  attachmentMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 3,
   },
 });

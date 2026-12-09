@@ -187,15 +187,14 @@ Default aplikasi dan koleksi Postman mengarah ke server `https://permintaan.dire
 
 Aplikasi mengizinkan HTTP untuk pengujian lokal (`usesCleartextTraffic`). Untuk server nyata gunakan HTTPS. Token disimpan lewat Keychain Android; BASE_URL disimpan di AsyncStorage.
 
-Build APK lokal dan salin ke `release/`. Berkas APK sengaja tidak dimasukkan ke riwayat Git karena batas ukuran GitHub; unggah keduanya melalui **GitHub → Releases → Draft a new release → Attach binaries**:
+Build APK lokal per ABI dan salin hasilnya ke `release/`. Jangan unduh semua varian ke satu perangkat: pilih ABI yang sesuai. Umumnya ponsel memakai `arm64-v8a`, sedangkan emulator modern memakai `x86_64`. Berkas APK sengaja tidak dimasukkan ke riwayat Git; unggah varian yang diperlukan sebagai aset **GitHub Release**:
 
 ```sh
 cd frontend/android
 ./gradlew assembleDebug assembleRelease
 cd ../..
 mkdir -p release
-cp frontend/android/app/build/outputs/apk/debug/app-debug.apk release/permintaan-debug.apk
-cp frontend/android/app/build/outputs/apk/release/app-release.apk release/permintaan-release-debug-signed.apk
+cp frontend/android/app/build/outputs/apk/release/app-*-release.apk release/
 ```
 
 Jika shell memakai Node 20, jalankan Gradle melalui Node 22:
@@ -204,10 +203,16 @@ Jika shell memakai Node 20, jalankan Gradle melalui Node 22:
 npx --yes --package=node@22.13.1 -c 'cd frontend/android && ./gradlew assembleDebug assembleRelease'
 ```
 
-Pasang APK debug:
+Untuk memilih ABI perangkat yang terhubung:
 
 ```sh
-adb install -r release/permintaan-debug.apk
+adb shell getprop ro.product.cpu.abi
+```
+
+Pasang APK release yang sesuai, misalnya:
+
+```sh
+adb install -r release/app-arm64-v8a-release.apk
 ```
 
 Build release saat ini menggunakan debug keystore bila variabel signing khusus tidak disediakan. APK tersebut hanya untuk uji internal, **bukan** rilis produksi/Play Store. Atur `ANDROID_RELEASE_STORE_FILE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, dan `ANDROID_RELEASE_KEY_PASSWORD` untuk signing milik Anda. Lihat detail di [`frontend/README.md`](frontend/README.md).

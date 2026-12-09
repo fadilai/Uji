@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -21,14 +24,24 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'> & {
   onRetryRestore: () => void;
 };
 
+// Dummy assets (bisa diganti dengan require('../assets/...') nantinya)
+const DUMMY_BANNER_URL =
+  'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=800&q=80';
+const DUMMY_LOGO_URL =
+  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=200&q=80';
+
 export function LoginScreen({
   navigation,
   startupMessage,
   onRetryRestore,
 }: Props): React.JSX.Element {
   const { login } = useAuth();
+  const passwordInputRef = useRef<TextInput>(null);
+
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<'identity' | 'password' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -58,154 +71,334 @@ export function LoginScreen({
   };
 
   const visibleMessage = message ?? startupMessage;
+  const hasIdentityError = Boolean(fieldErrors.username?.[0] || fieldErrors.email?.[0]);
+  const hasPasswordError = Boolean(fieldErrors.password?.[0]);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.card}>
-          <Text style={styles.title}>Sistem Permintaan Aplikasi</Text>
-          <Text style={styles.subtitle}>Masuk menggunakan akun yang telah diberikan.</Text>
-
-          {visibleMessage ? (
-            <View style={styles.errorBox} accessibilityRole="alert">
-              <Text style={styles.errorText}>{visibleMessage}</Text>
-              {startupMessage && !message ? (
-                <Pressable onPress={onRetryRestore} accessibilityRole="button">
-                  <Text style={styles.retryText}>Coba periksa sesi lagi</Text>
-                </Pressable>
-              ) : null}
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Hero / Header Banner */}
+          <View style={styles.heroContainer}>
+            <Image
+              source={{ uri: DUMMY_BANNER_URL }}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
+            <View style={styles.heroOverlay} />
+            <View style={styles.heroContent}>
+              <View style={styles.logoWrapper}>
+                <Image
+                  source={{ uri: DUMMY_LOGO_URL }}
+                  style={styles.logoImage}
+                  resizeMode="cover"
+                />
+              </View>
+              <Text style={styles.heroTitle}>Sistem Permintaan Aplikasi</Text>
+              <Text style={styles.heroSubtitle}>
+                Portal layanan terpadu pengelolaan dan pengajuan aplikasi
+              </Text>
             </View>
-          ) : null}
+          </View>
 
-          <Text style={styles.label}>Username atau email</Text>
-          <TextInput
-            accessibilityLabel="Username atau email"
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!isLoading}
-            keyboardType="email-address"
-            onChangeText={(value) => {
-              setIdentity(value);
-              setMessage(null);
-            }}
-            onSubmitEditing={submit}
-            placeholder="Masukkan username atau email"
-            returnKeyType="next"
-            style={styles.input}
-            value={identity}
-          />
-          {fieldErrors.username?.[0] || fieldErrors.email?.[0] ? (
-            <Text style={styles.fieldError}>
-              {fieldErrors.username?.[0] ?? fieldErrors.email?.[0]}
-            </Text>
-          ) : null}
+          {/* Form Card */}
+          <View style={styles.formContainer}>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Selamat Datang</Text>
+              <Text style={styles.cardSubtitle}>
+                Silakan masuk menggunakan akun yang telah diberikan.
+              </Text>
 
-          <Text style={styles.label}>Kata sandi</Text>
-          <TextInput
-            accessibilityLabel="Kata sandi"
-            editable={!isLoading}
-            onChangeText={(value) => {
-              setPassword(value);
-              setMessage(null);
-            }}
-            onSubmitEditing={submit}
-            placeholder="Masukkan kata sandi"
-            returnKeyType="done"
-            secureTextEntry
-            style={styles.input}
-            value={password}
-          />
-          {fieldErrors.password?.[0] ? (
-            <Text style={styles.fieldError}>{fieldErrors.password[0]}</Text>
-          ) : null}
+              {visibleMessage ? (
+                <View style={styles.errorBox} accessibilityRole="alert">
+                  <Text style={styles.errorText}>{visibleMessage}</Text>
+                  {startupMessage && !message ? (
+                    <Pressable
+                      onPress={onRetryRestore}
+                      accessibilityRole="button"
+                      style={styles.retryButton}
+                    >
+                      <Text style={styles.retryText}>Coba periksa sesi lagi</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={isLoading}
-            onPress={submit}
-            style={[styles.primaryButton, isLoading && styles.disabledButton]}
-          >
-            {isLoading ? (
-              <ActivityIndicator color={colors.surface} />
-            ) : (
-              <Text style={styles.primaryButtonText}>Masuk</Text>
-            )}
-          </Pressable>
+              {/* Input Identity */}
+              <Text style={styles.label}>Username atau Email</Text>
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === 'identity' && styles.inputWrapperFocused,
+                  hasIdentityError && styles.inputWrapperError,
+                ]}
+              >
+                <TextInput
+                  accessibilityLabel="Username atau email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isLoading}
+                  keyboardType="email-address"
+                  onFocus={() => setFocusedField('identity')}
+                  onBlur={() => setFocusedField(null)}
+                  onChangeText={(value) => {
+                    setIdentity(value);
+                    setMessage(null);
+                  }}
+                  onSubmitEditing={() => passwordInputRef.current?.focus()}
+                  placeholder="contoh: nama@instansi.go.id"
+                  placeholderTextColor={colors.muted}
+                  returnKeyType="next"
+                  style={styles.input}
+                  value={identity}
+                />
+              </View>
+              {hasIdentityError ? (
+                <Text style={styles.fieldError}>
+                  {fieldErrors.username?.[0] ?? fieldErrors.email?.[0]}
+                </Text>
+              ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigation.navigate('Settings')}
-            style={styles.settingsButton}
-          >
-            <Text style={styles.settingsText}>Pengaturan alamat server</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+              {/* Input Password */}
+              <Text style={styles.label}>Kata Sandi</Text>
+              <View
+                style={[
+                  styles.inputWrapper,
+                  focusedField === 'password' && styles.inputWrapperFocused,
+                  hasPasswordError && styles.inputWrapperError,
+                ]}
+              >
+                <TextInput
+                  ref={passwordInputRef}
+                  accessibilityLabel="Kata sandi"
+                  editable={!isLoading}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => setFocusedField(null)}
+                  onChangeText={(value) => {
+                    setPassword(value);
+                    setMessage(null);
+                  }}
+                  onSubmitEditing={submit}
+                  placeholder="Masukkan kata sandi"
+                  placeholderTextColor={colors.muted}
+                  returnKeyType="done"
+                  secureTextEntry={!showPassword}
+                  style={styles.input}
+                  value={password}
+                />
+                <Pressable
+                  accessibilityLabel={
+                    showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  }
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  style={styles.eyeButton}
+                >
+                  <Text style={styles.eyeText}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
+                </Pressable>
+              </View>
+              {hasPasswordError ? (
+                <Text style={styles.fieldError}>{fieldErrors.password[0]}</Text>
+              ) : null}
+
+              {/* Submit Button */}
+              <Pressable
+                accessibilityRole="button"
+                disabled={isLoading}
+                onPress={submit}
+                style={({ pressed }) => [
+                  styles.primaryButton,
+                  pressed && styles.primaryButtonPressed,
+                  isLoading && styles.disabledButton,
+                ]}
+              >
+                {isLoading ? (
+                  <ActivityIndicator color={colors.surface} />
+                ) : (
+                  <Text style={styles.primaryButtonText}>Masuk ke Sistem</Text>
+                )}
+              </Pressable>
+            </View>
+
+            {/* Footer / Server Settings */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Settings')}
+              style={styles.settingsButton}
+            >
+              <Text style={styles.settingsLabel}>Kendala koneksi? </Text>
+              <Text style={styles.settingsLink}>Atur alamat server</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: '#F4F6F9',
+    flex: 1,
+  },
   flex: {
     flex: 1,
   },
-  content: {
+  scrollContent: {
     flexGrow: 1,
+    paddingBottom: 24,
+  },
+  heroContainer: {
+    backgroundColor: colors.primary,
+    height: 250,
     justifyContent: 'center',
-    padding: 20,
+    overflow: 'hidden',
+    paddingHorizontal: 24,
+    paddingBottom: 28,
+  },
+  heroImage: {
+    ...StyleSheet.absoluteFillObject,
+    height: '100%',
+    width: '100%',
+  },
+  heroOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+  },
+  heroContent: {
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  logoWrapper: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    elevation: 4,
+    height: 64,
+    marginBottom: 14,
+    overflow: 'hidden',
+    padding: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    width: 64,
+  },
+  logoImage: {
+    borderRadius: 14,
+    height: '100%',
+    width: '100%',
+  },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+    textAlign: 'center',
+  },
+  heroSubtitle: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+    maxWidth: 280,
+    textAlign: 'center',
+  },
+  formContainer: {
+    flex: 1,
+    marginTop: -32,
+    paddingHorizontal: 20,
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
-    elevation: 2,
-    padding: 22,
+    borderRadius: 24,
+    elevation: 6,
+    padding: 24,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
   },
-  title: {
+  cardTitle: {
     color: colors.text,
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '800',
   },
-  subtitle: {
+  cardSubtitle: {
     color: colors.muted,
-    lineHeight: 21,
-    marginBottom: 22,
-    marginTop: 8,
-  },
-  label: {
-    color: colors.text,
     fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 7,
-    marginTop: 14,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 9,
-    borderWidth: 1,
-    color: colors.text,
-    minHeight: 48,
-    paddingHorizontal: 13,
+    lineHeight: 20,
+    marginBottom: 16,
+    marginTop: 4,
   },
   errorBox: {
     backgroundColor: '#FEF3F2',
-    borderRadius: 8,
+    borderColor: '#FECDCA',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
     padding: 12,
   },
   errorText: {
     color: colors.danger,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
   },
   retryText: {
     color: colors.primary,
+    fontSize: 13,
     fontWeight: '700',
-    marginTop: 8,
+  },
+  label: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 8,
+    marginTop: 14,
+  },
+  inputWrapper: {
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    minHeight: 52,
+    paddingHorizontal: 14,
+  },
+  inputWrapperFocused: {
+    backgroundColor: colors.surface,
+    borderColor: colors.primary,
+  },
+  inputWrapperError: {
+    borderColor: colors.danger,
+  },
+  input: {
+    color: colors.text,
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 12,
+  },
+  eyeButton: {
+    marginLeft: 8,
+    paddingVertical: 4,
+  },
+  eyeText: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   fieldError: {
     color: colors.danger,
@@ -215,10 +408,19 @@ const styles = StyleSheet.create({
   primaryButton: {
     alignItems: 'center',
     backgroundColor: colors.primary,
-    borderRadius: 9,
+    borderRadius: 14,
+    elevation: 3,
     justifyContent: 'center',
-    marginTop: 24,
-    minHeight: 48,
+    marginTop: 26,
+    minHeight: 52,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
+  primaryButtonPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.99 }],
   },
   disabledButton: {
     opacity: 0.65,
@@ -227,13 +429,22 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontSize: 16,
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
   settingsButton: {
-    alignSelf: 'center',
-    padding: 14,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 20,
+    paddingVertical: 12,
   },
-  settingsText: {
+  settingsLabel: {
+    color: colors.muted,
+    fontSize: 14,
+  },
+  settingsLink: {
     color: colors.primary,
+    fontSize: 14,
     fontWeight: '700',
   },
 });

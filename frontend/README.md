@@ -97,11 +97,11 @@ cd android
 ./gradlew assembleRelease
 ```
 
-Hasil build berada di:
+Build menghasilkan APK terpisah untuk setiap ABI (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`), tanpa universal APK. Pilih satu yang cocok dengan perangkat; ponsel modern umumnya `arm64-v8a`, emulator umumnya `x86_64`:
 
 ```text
-android/app/build/outputs/apk/debug/app-debug.apk
-android/app/build/outputs/apk/release/app-release.apk
+android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+android/app/build/outputs/apk/release/app-arm64-v8a-release.apk
 ```
 
 Konfigurasi memakai debug keystore (`android/app/debug.keystore`) untuk build debug. Jika variabel signing release tidak diisi, build release juga ditandatangani dengan debug key **hanya untuk pengujian internal**; APK tersebut tidak layak untuk distribusi produksi/Play Store.
@@ -121,15 +121,14 @@ Salin APK ke folder `release/` pada root repositori dari `frontend/`:
 
 ```sh
 mkdir -p ../release
-cp android/app/build/outputs/apk/debug/app-debug.apk ../release/permintaan-debug.apk
-# Untuk APK release, ganti sumbernya menjadi:
-# android/app/build/outputs/apk/release/app-release.apk
+cp android/app/build/outputs/apk/release/app-*-release.apk ../release/
 ```
 
-Pasang APK debug ke emulator/perangkat tersambung:
+Periksa ABI perangkat lalu pasang APK debug yang sesuai. Contoh untuk emulator x86_64:
 
 ```sh
-adb install -r ../release/permintaan-debug.apk
+adb shell getprop ro.product.cpu.abi
+adb install -r android/app/build/outputs/apk/debug/app-x86_64-debug.apk
 ```
 
 Setelah aplikasi dibuka, masuk ke **Pengaturan alamat server**, atur URL sesuai emulator/perangkat, simpan, lalu masuk memakai akun yang tersedia di backend.

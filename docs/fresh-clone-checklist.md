@@ -24,7 +24,7 @@ Tujuan: mengikuti instruksi root `README.md` dari folder clone kosong dan mencat
 | API route list | **Lulus** | `php artisan route:list --path=api` menampilkan 5 route: login, logout, me, daftar permintaan, dan detail permintaan. |
 | `npm install` dari clone | **Gagal — `ENOSPC`** | Instalasi terhenti saat ekstraksi paket dengan `no space left on device`. Pada pemeriksaan sesudahnya, volume menunjukkan 2.7 GiB kosong dan kapasitas 99%; `node_modules` clone hanya terpasang sebagian. Ini masalah kapasitas disk lingkungan uji, bukan bukti kegagalan kode. |
 | Typecheck/lint/Jest/build mobile pada clone | **Tidak dijalankan** | Tidak dilanjutkan setelah `npm install` gagal. Di workspace utama pemeriksaan typecheck, lint, Jest, `assembleDebug`, dan `assembleRelease` sebelumnya berhasil. |
-| APK lokal | **Lulus** | `release/permintaan-debug.apk` (127 MiB) dan `release/permintaan-release-debug-signed.apk` (59 MiB) tersedia di workspace, tetapi diabaikan Git. APK release menggunakan debug signing dan hanya untuk pengujian. |
+| APK lokal | **Lulus** | Release dibangun per ABI, tanpa universal APK. Pilih varian yang sesuai perangkat; APK release memakai debug signing dan hanya untuk pengujian. |
 | Instalasi emulator | **Tidak diuji** | Tidak ada emulator/perangkat terhubung pada sesi verifikasi. |
 | Kelengkapan pengumpulan | **Perlu tindak lanjut** | Mobile masih di `/frontend`, bukan `/mobile`; `docs/screenshots/` belum tersedia; nama/tanda tangan pada pernyataan AI perlu diisi peserta; tag dan ZIP belum dibuat. |
 

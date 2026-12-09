@@ -48,11 +48,22 @@ function ListHeaderActions(): React.JSX.Element {
     useNavigation<NativeStackNavigationProp<RootStackParamList, 'PermintaanList'>>();
   const { logout } = useAuth();
 
-  const handleLogout = async () => {
+  const performLogout = async () => {
     const warning = await logout();
     if (warning) {
       Alert.alert('Sesi diakhiri', warning);
     }
+  };
+
+  const confirmLogout = () => {
+    Alert.alert(
+      'Keluar dari Akun',
+      'Apakah Anda yakin ingin mengakhiri sesi ini?',
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Keluar', style: 'destructive', onPress: performLogout },
+      ],
+    );
   };
 
   return (
@@ -61,17 +72,28 @@ function ListHeaderActions(): React.JSX.Element {
         accessibilityRole="button"
         accessibilityLabel="Buka pengaturan server"
         onPress={() => navigation.navigate('Settings')}
-        hitSlop={8}
+        hitSlop={6}
+        style={({ pressed }) => [
+          styles.actionPill,
+          styles.settingsPill,
+          pressed && styles.pillPressed,
+        ]}
       >
-        <Text style={styles.headerButton}>Pengaturan</Text>
+        <Text style={styles.settingsPillText}>Server</Text>
       </Pressable>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Keluar dari akun"
-        onPress={handleLogout}
-        hitSlop={8}
+        onPress={confirmLogout}
+        hitSlop={6}
+        style={({ pressed }) => [
+          styles.actionPill,
+          styles.logoutPill,
+          pressed && styles.pillPressed,
+        ]}
       >
-        <Text style={styles.headerButton}>Keluar</Text>
+        <Text style={styles.logoutPillText}>Keluar</Text>
       </Pressable>
     </View>
   );
@@ -88,10 +110,21 @@ export function RootNavigator(): React.JSX.Element {
     <NavigationContainer>
       <Stack.Navigator
         screenOptions={{
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: colors.surface,
-          headerTitleStyle: { fontWeight: '700' },
-          contentStyle: { backgroundColor: colors.background },
+          headerStyle: {
+            backgroundColor: '#F4F6F9',
+          },
+          headerShadowVisible: false,
+          headerTintColor: colors.text,
+          headerTitleStyle: {
+            fontSize: 17,
+            fontWeight: '800',
+            color: colors.text,
+          },
+          headerBackTitleVisible: false,
+          contentStyle: {
+            backgroundColor: '#F4F6F9',
+          },
+          animation: 'slide_from_right',
         }}
       >
         {state.status === 'authenticated' ? (
@@ -99,17 +132,28 @@ export function RootNavigator(): React.JSX.Element {
             <Stack.Screen
               name="PermintaanList"
               component={PermintaanListScreen}
-              options={{ title: 'Permintaan', headerRight: ListHeaderActions }}
+              options={{
+                title: 'SIAP TUBA',
+                headerRight: ListHeaderActions,
+              }}
             />
             <Stack.Screen
               name="PermintaanDetail"
               component={PermintaanDetailScreen}
-              options={{ title: 'Detail Permintaan' }}
+              options={{
+                title: 'Detail Permintaan',
+                headerStyle: { backgroundColor: colors.surface },
+                headerShadowVisible: true,
+              }}
             />
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
-              options={{ title: 'Pengaturan Server' }}
+              options={{
+                title: 'Pengaturan Server',
+                headerStyle: { backgroundColor: colors.surface },
+                headerShadowVisible: true,
+              }}
             />
           </>
         ) : (
@@ -117,12 +161,19 @@ export function RootNavigator(): React.JSX.Element {
             <Stack.Screen
               name="Login"
               component={LoginRoute}
-              options={{ title: 'Masuk', headerShown: false }}
+              options={{
+                title: 'Masuk',
+                headerShown: false,
+              }}
             />
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
-              options={{ title: 'Pengaturan Server' }}
+              options={{
+                title: 'Pengaturan Server',
+                headerStyle: { backgroundColor: colors.surface },
+                headerShadowVisible: true,
+              }}
             />
           </>
         )}
@@ -135,11 +186,34 @@ const styles = StyleSheet.create({
   headerActions: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 16,
+    gap: 8,
   },
-  headerButton: {
-    color: colors.surface,
-    fontSize: 13,
+  actionPill: {
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  pillPressed: {
+    opacity: 0.75,
+    transform: [{ scale: 0.97 }],
+  },
+  settingsPill: {
+    backgroundColor: colors.surface,
+    borderColor: '#E2E8F0',
+  },
+  settingsPillText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  logoutPill: {
+    backgroundColor: '#FEF3F2',
+    borderColor: '#FECDCA',
+  },
+  logoutPillText: {
+    color: colors.danger,
+    fontSize: 12,
     fontWeight: '700',
   },
 });

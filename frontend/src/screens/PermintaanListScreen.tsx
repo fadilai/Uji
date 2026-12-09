@@ -4,6 +4,8 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  SafeAreaView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -41,7 +43,18 @@ function formatDate(value: string | null): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function getPriorityStyle(priority: string | null | undefined) {
+  const normalized = (priority ?? '').toLowerCase();
+  if (normalized.includes('tinggi') || normalized.includes('high') || normalized.includes('urgent')) {
+    return { bg: '#FEF3F2', text: '#B42318', border: '#FECDCA' };
+  }
+  if (normalized.includes('sedang') || normalized.includes('medium')) {
+    return { bg: '#FFFAEB', text: '#B54708', border: '#FEDF89' };
+  }
+  return { bg: '#F1F5F9', text: '#475569', border: '#E2E8F0' };
 }
 
 export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
@@ -87,11 +100,14 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
         return;
       }
 
-      setItems((current) => (
+      setItems((current) =>
         mode === 'more'
-          ? [...current, ...response.data.filter((item) => !current.some((entry) => entry.id === item.id))]
-          : response.data
-      ));
+          ? [
+              ...current,
+              ...response.data.filter((item) => !current.some((entry) => entry.id === item.id)),
+            ]
+          : response.data,
+      );
       setPage(response.meta.page);
       setTotal(response.meta.total);
       setError(null);
@@ -130,39 +146,83 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
 
   const retry = () => {
     const failed = failedRequest.current;
-    const retryMode = failed?.mode === 'more'
-      ? 'more'
-      : items.length === 0
-        ? 'initial'
-        : 'refresh';
+    const retryMode =
+      failed?.mode === 'more' ? 'more' : items.length === 0 ? 'initial' : 'refresh';
     loadPage(failed?.page ?? 1, retryMode);
   };
 
-  const renderItem = ({ item }: { item: Permintaan }) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Buka ${item.nomor}, ${item.judul}`}
-      onPress={() => navigation.navigate('PermintaanDetail', { id: item.id })}
-      style={styles.card}
-    >
-      <View style={styles.cardTop}>
-        <Text style={styles.number}>{item.nomor}</Text>
-        <StatusBadge status={item.status} />
-      </View>
-      <Text style={styles.title}>{item.judul}</Text>
-      <Text style={styles.department}>{item.perangkat_daerah ?? 'Perangkat daerah tidak tersedia'}</Text>
-      <Text style={styles.date}>Target: {formatDate(item.target_tanggal)}</Text>
-      {item.prioritas ? (
-        <Text style={styles.priority}>Prioritas: {item.prioritas}</Text>
-      ) : null}
-    </Pressable>
-  );
+  const renderItem = ({ item }: { item: Permintaan }) => {
+    const priorityTheme = getPriorityStyle(item.prioritas);
 
-  const listHeader = (
-    <View>
-      <Text style={styles.heading}>Daftar Permintaan</Text>
-      <Text style={styles.subheading}>Pilih status untuk menyaring daftar.</Text>
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Buka ${item.nomor}, ${item.judul}`}
+        onPress={() => navigation.navigate('PermintaanDetail', { id: item.id })}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      >
+        {/* Top Row: Nomor Tiket + Status Badge */}
+        <View style={styles.cardTop}>
+          <View style={styles.numberBadge}>
+            <Text style={styles.number}>#{item.nomor}</Text>
+          </View>
+          <StatusBadge status={item.status} />
+        </View>
+
+        {/* Main Content: Judul & Perangkat Daerah */}
+        <Text style={styles.title} numberOfLines={2}>
+          {item.judul}
+        </Text>
+        <Text style={styles.department} numberOfLines={1}>
+          {item.perangkat_daerah ?? 'Perangkat daerah tidak tersedia'}
+        </Text>
+
+        {/* Divider */}
+        <View style={styles.cardDivider} />
+
+        {/* Footer Meta: Target Tanggal & Prioritas */}
+        <View style={styles.cardFooter}>
+          <View style={styles.metaGroup}>
+            <Text style={styles.metaLabel}>Target Selesai</Text>
+            <Text style={styles.metaValue}>{formatDate(item.target_tanggal)}</Text>
+          </View>
+
+          {item.prioritas ? (
+            <View
+              style={[
+                styles.priorityPill,
+                {
+                  backgroundColor: priorityTheme.bg,
+                  borderColor: priorityTheme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.priorityText, { color: priorityTheme.text }]}>
+                {item.prioritas}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+    );
+  };
+
+  const headerSection = (
+    <View style={styles.headerContainer}>
+      <View style={styles.headerTitleRow}>
+        <View style={styles.headerTextBlock}>
+          <Text style={styles.heading}>Daftar Permintaan</Text>
+          <Text style={styles.subheading}>Pantau progres dan detail pengajuan aplikasi</Text>
+        </View>
+        {!isLoading ? (
+          <View style={styles.totalBadge}>
+            <Text style={styles.totalBadgeText}>{total} Data</Text>
+          </View>
+        ) : null}
+      </View>
+
       <FlatList
+        contentContainerStyle={styles.filterListContent}
         data={FILTERS}
         horizontal
         keyExtractor={(item) => item.value ?? 'semua'}
@@ -173,7 +233,11 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               onPress={() => setSelectedStatus(item.value)}
-              style={[styles.filterChip, active && styles.activeFilterChip]}
+              style={({ pressed }) => [
+                styles.filterChip,
+                active && styles.activeFilterChip,
+                pressed && styles.filterChipPressed,
+              ]}
             >
               <Text style={[styles.filterText, active && styles.activeFilterText]}>
                 {item.label}
@@ -184,95 +248,153 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
         showsHorizontalScrollIndicator={false}
         style={styles.filterList}
       />
+
       {error && items.length > 0 ? (
-        <ErrorState message={error} onRetry={retry} />
+        <View style={styles.inlineErrorWrapper}>
+          <ErrorState message={error} onRetry={retry} />
+        </View>
       ) : null}
     </View>
   );
 
-  if (isLoading && items.length === 0) {
-    return <LoadingIndicator message="Memuat permintaan..." />;
-  }
-
-  if (error && items.length === 0) {
-    return (
-      <View style={styles.screen}>
-        {listHeader}
-        <ErrorState message={error} onRetry={retry} />
-      </View>
-    );
-  }
-
   return (
-    <FlatList
-      contentContainerStyle={styles.listContent}
-      data={items}
-      keyExtractor={(item) => String(item.id)}
-      ListEmptyComponent={<EmptyState message="Belum ada permintaan untuk status ini." />}
-      ListFooterComponent={(
-        <View style={styles.footer}>
-          {isLoadingMore ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : items.length < total ? (
-            <Pressable accessibilityRole="button" onPress={loadMore} style={styles.moreButton}>
-              <Text style={styles.moreButtonText}>Muat lagi</Text>
-            </Pressable>
-          ) : items.length > 0 ? (
-            <Text style={styles.endText}>Semua permintaan sudah ditampilkan.</Text>
-          ) : null}
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor="#F4F6F9" />
+      {headerSection}
+
+      {isLoading && items.length === 0 ? (
+        <View style={styles.centerState}>
+          <LoadingIndicator message="Memuat permintaan..." />
         </View>
-      )}
-      ListHeaderComponent={listHeader}
-      onEndReached={loadMore}
-      onEndReachedThreshold={0.35}
-      refreshControl={(
-        <RefreshControl
-          colors={[colors.primary]}
-          onRefresh={() => loadPage(1, 'refresh')}
-          refreshing={isRefreshing}
-          tintColor={colors.primary}
+      ) : error && items.length === 0 ? (
+        <View style={styles.centerState}>
+          <ErrorState message={error} onRetry={retry} />
+        </View>
+      ) : (
+        <FlatList
+          contentContainerStyle={styles.listContent}
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          ListEmptyComponent={
+            <View style={styles.emptyWrapper}>
+              <EmptyState message="Belum ada permintaan untuk status ini." />
+            </View>
+          }
+          ListFooterComponent={
+            <View style={styles.footer}>
+              {isLoadingMore ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : items.length < total ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={loadMore}
+                  style={({ pressed }) => [
+                    styles.moreButton,
+                    pressed && styles.moreButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.moreButtonText}>Muat lebih banyak</Text>
+                </Pressable>
+              ) : items.length > 0 ? (
+                <Text style={styles.endText}>Semua permintaan telah ditampilkan</Text>
+              ) : null}
+            </View>
+          }
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.35}
+          refreshControl={
+            <RefreshControl
+              colors={[colors.primary]}
+              onRefresh={() => loadPage(1, 'refresh')}
+              refreshing={isRefreshing}
+              tintColor={colors.primary}
+            />
+          }
+          renderItem={renderItem}
+          showsVerticalScrollIndicator={false}
+          style={styles.screen}
         />
       )}
-      renderItem={renderItem}
-      style={styles.screen}
-    />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: '#F4F6F9',
+    flex: 1,
+  },
   screen: {
     flex: 1,
   },
-  listContent: {
-    padding: 16,
-    paddingBottom: 28,
+  headerContainer: {
+    backgroundColor: '#F4F6F9',
+    borderBottomColor: '#E2E8F0',
+    borderBottomWidth: 1,
+    paddingTop: 12,
+  },
+  headerTitleRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  headerTextBlock: {
+    flex: 1,
+    paddingRight: 12,
   },
   heading: {
     color: colors.text,
     fontSize: 22,
     fontWeight: '800',
-    marginTop: 8,
+    letterSpacing: 0.1,
   },
   subheading: {
     color: colors.muted,
-    marginTop: 5,
+    fontSize: 13,
+    marginTop: 4,
+  },
+  totalBadge: {
+    backgroundColor: colors.surface,
+    borderColor: '#E2E8F0',
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  totalBadgeText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
   },
   filterList: {
-    marginBottom: 14,
     marginTop: 14,
+  },
+  filterListContent: {
+    paddingBottom: 14,
+    paddingHorizontal: 20,
   },
   filterChip: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 24,
+    borderColor: '#E2E8F0',
+    borderRadius: 20,
     borderWidth: 1,
     marginRight: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
   },
   activeFilterChip: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
+    elevation: 2,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  filterChipPressed: {
+    opacity: 0.85,
   },
   filterText: {
     color: colors.text,
@@ -281,64 +403,128 @@ const styles = StyleSheet.create({
   },
   activeFilterText: {
     color: colors.surface,
+    fontWeight: '700',
+  },
+  inlineErrorWrapper: {
+    paddingBottom: 12,
+    paddingHorizontal: 20,
+  },
+  centerState: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  emptyWrapper: {
+    paddingTop: 32,
+  },
+  listContent: {
+    paddingBottom: 32,
+    paddingHorizontal: 20,
+    paddingTop: 16,
   },
   card: {
     backgroundColor: colors.surface,
-    borderColor: '#E4E7EC',
-    borderRadius: 12,
+    borderColor: '#EEF2F6',
+    borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 12,
-    padding: 15,
+    elevation: 3,
+    marginBottom: 14,
+    padding: 18,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+  },
+  cardPressed: {
+    opacity: 0.94,
+    transform: [{ scale: 0.99 }],
   },
   cardTop: {
     alignItems: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
     justifyContent: 'space-between',
+  },
+  numberBadge: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   number: {
     color: colors.primary,
     fontSize: 12,
     fontWeight: '800',
+    letterSpacing: 0.3,
   },
   title: {
     color: colors.text,
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 22,
-    marginTop: 10,
+    marginTop: 12,
   },
   department: {
     color: colors.muted,
-    marginTop: 6,
+    fontSize: 13,
+    marginTop: 5,
   },
-  date: {
+  cardDivider: {
+    backgroundColor: '#F1F5F9',
+    height: 1,
+    marginVertical: 14,
+  },
+  cardFooter: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  metaGroup: {
+    flex: 1,
+  },
+  metaLabel: {
     color: colors.muted,
-    fontSize: 12,
-    marginTop: 10,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.2,
+    textTransform: 'uppercase',
   },
-  priority: {
+  metaValue: {
     color: colors.text,
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  priorityPill: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  priorityText: {
     fontSize: 12,
-    marginTop: 6,
+    fontWeight: '700',
     textTransform: 'capitalize',
   },
   footer: {
     alignItems: 'center',
-    minHeight: 48,
     justifyContent: 'center',
+    minHeight: 52,
     paddingTop: 8,
   },
   moreButton: {
+    backgroundColor: colors.surface,
     borderColor: colors.primary,
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 20,
+    paddingVertical: 11,
+  },
+  moreButtonPressed: {
+    opacity: 0.85,
   },
   moreButtonText: {
     color: colors.primary,
+    fontSize: 14,
     fontWeight: '700',
   },
   endText: {
