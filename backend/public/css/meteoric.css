@@ -85,7 +85,8 @@ a:hover {
 
 td,
 th {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 .app-shell {
@@ -609,6 +610,29 @@ th {
 
 .table .btn {
     white-space: nowrap;
+}
+
+.table .badge {
+    white-space: nowrap;
+}
+
+.table td,
+.table th {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.table-responsive {
+    min-width: 0;
+}
+
+.table-responsive table {
+    min-width: 720px;
+}
+
+.table-responsive.table-auto table,
+.table-responsive .table-auto {
+    min-width: 0;
 }
 
 .badge {
