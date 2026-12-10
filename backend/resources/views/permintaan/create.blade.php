@@ -3,9 +3,20 @@
 @section('title', 'Buat Permintaan')
 
 @section('content')
-    <h1 class="h3 mb-3">Buat Permintaan</h1>
-    @include('permintaan._form', [
-        'action' => route('permintaan.store'),
-        'submitLabel' => 'Ajukan permintaan',
-    ])
+    <div class="page-header">
+        <div>
+            <p class="page-eyebrow">Permintaan</p>
+            <h1 class="page-title">Buat Permintaan</h1>
+            <p class="page-subtitle">Ajukan permintaan pengembangan aplikasi perangkat daerah.</p>
+        </div>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-body p-4">
+            @include('permintaan._form', [
+                'action' => route('permintaan.store'),
+                'submitLabel' => 'Ajukan permintaan',
+            ])
+        </div>
+    </div>
 @endsection

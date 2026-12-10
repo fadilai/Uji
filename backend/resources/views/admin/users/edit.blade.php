@@ -3,10 +3,21 @@
 @section('title', 'Ubah Pengguna')
 
 @section('content')
-    <h1 class="h3 mb-3">Ubah Pengguna</h1>
-    @include('admin.users._form', [
-        'action' => route('admin.users.update', $user),
-        'submitLabel' => 'Simpan perubahan',
-        'user' => $user,
-    ])
+    <div class="page-header">
+        <div>
+            <p class="page-eyebrow">Administrasi</p>
+            <h1 class="page-title">Ubah Pengguna</h1>
+            <p class="page-subtitle">Perbarui data akun {{ $user->nama }}.</p>
+        </div>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-body p-4">
+            @include('admin.users._form', [
+                'action' => route('admin.users.update', $user),
+                'submitLabel' => 'Simpan perubahan',
+                'user' => $user,
+            ])
+        </div>
+    </div>
 @endsection

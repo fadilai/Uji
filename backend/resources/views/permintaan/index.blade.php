@@ -7,15 +7,23 @@
 @endpush
 
 @section('content')
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 class="h3 mb-0">Daftar Permintaan</h1>
+    <div class="page-header">
+        <div>
+            <p class="page-eyebrow">Permintaan</p>
+            <h1 class="page-title">Daftar Permintaan</h1>
+            <p class="page-subtitle">Kelola, pantau, dan tindak lanjuti permintaan pengembangan aplikasi.</p>
+        </div>
         @if ($bolehMembuat)
-            <a class="btn btn-primary" href="{{ route('permintaan.create') }}">Buat permintaan</a>
+            <div class="page-header-actions">
+                <a class="btn btn-primary" href="{{ route('permintaan.create') }}">
+                    <i class="bi bi-plus-lg"></i><span>Buat permintaan</span>
+                </a>
+            </div>
         @endif
     </div>
 
-    <div class="row g-2 align-items-end mb-3">
-        <div class="col-12 col-sm-6 col-md-4">
+    <div class="toolbar">
+        <div class="toolbar-field">
             <label class="form-label" for="filter-status">Filter status</label>
             <select class="form-select" id="filter-status">
                 <option value="">Semua status yang dapat dilihat</option>
@@ -30,20 +38,22 @@
     </div>
 
     <div class="alert alert-danger d-none" id="tabel-error" role="alert"></div>
-    <div class="table-responsive">
-        <table class="table table-striped align-middle w-100" id="permintaan-table"
-            data-endpoint="{{ route('permintaan.data') }}">
-            <thead>
-                <tr>
-                    <th>Nomor</th>
-                    <th>Judul</th>
-                    <th>Perangkat Daerah</th>
-                    <th>Status</th>
-                    <th>Prioritas</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-        </table>
+    <div class="card permintaan-table-card">
+        <div class="table-responsive p-2">
+            <table class="table table-striped table-hover align-middle w-100" id="permintaan-table"
+                data-endpoint="{{ route('permintaan.data') }}">
+                <thead>
+                    <tr>
+                        <th>Nomor</th>
+                        <th>Judul</th>
+                        <th>Perangkat Daerah</th>
+                        <th>Status</th>
+                        <th>Prioritas</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
     </div>
 @endsection
 

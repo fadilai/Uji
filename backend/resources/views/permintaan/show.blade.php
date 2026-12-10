@@ -3,11 +3,14 @@
 @section('title', $permintaan->nomor)
 
 @section('content')
-    <a href="{{ route('permintaan.index') }}" class="btn btn-link px-0">&larr; Kembali ke daftar</a>
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+    <a href="{{ route('permintaan.index') }}" class="back-link">
+        <i class="bi bi-arrow-left"></i><span>Kembali ke daftar</span>
+    </a>
+
+    <div class="page-header">
         <div>
-            <h1 class="h3">{{ $permintaan->judul }}</h1>
-            <p class="text-secondary mb-0">{{ $permintaan->nomor }}</p>
+            <p class="page-eyebrow">{{ $permintaan->nomor }}</p>
+            <h1 class="page-title">{{ $permintaan->judul }}</h1>
             @php
                 $warnaStatus = match ($permintaan->status->value) {
                     'diajukan' => 'primary',
@@ -18,35 +21,48 @@
                     'selesai' => 'secondary',
                 };
             @endphp
-            <span class="badge text-bg-{{ $warnaStatus }}" id="status-permintaan">
-                {{ ucfirst($permintaan->status->value) }}
-            </span>
+            <div class="mt-2">
+                <span class="badge text-bg-{{ $warnaStatus }}" id="status-permintaan">
+                    {{ ucfirst($permintaan->status->value) }}
+                </span>
+            </div>
         </div>
         @can('update', $permintaan)
-            <a class="btn btn-outline-primary" href="{{ route('permintaan.edit', $permintaan) }}">Ubah</a>
+            <div class="page-header-actions">
+                <a class="btn btn-outline-primary" href="{{ route('permintaan.edit', $permintaan) }}">
+                    <i class="bi bi-pencil"></i><span>Ubah</span>
+                </a>
+            </div>
         @endcan
     </div>
 
-    <dl class="row">
-        <dt class="col-sm-3">Perangkat Daerah</dt>
-        <dd class="col-sm-9">{{ $permintaan->perangkatDaerah->nama }}</dd>
-        <dt class="col-sm-3">Pemohon</dt>
-        <dd class="col-sm-9">{{ $permintaan->pemohon->nama }}</dd>
-        <dt class="col-sm-3">Jenis</dt>
-        <dd class="col-sm-9">{{ str_replace('_', ' ', $permintaan->jenis->value) }}</dd>
-        <dt class="col-sm-3">Prioritas</dt>
-        <dd class="col-sm-9">{{ $permintaan->prioritas?->value ?? 'Belum ditentukan' }}</dd>
-        <dt class="col-sm-3">Developer</dt>
-        <dd class="col-sm-9">{{ $permintaan->developer?->nama ?? 'Belum ditugaskan' }}</dd>
-        <dt class="col-sm-3">Target tanggal</dt>
-        <dd class="col-sm-9">{{ $permintaan->target_tanggal?->format('d-m-Y') ?? 'Tidak ditentukan' }}</dd>
-        <dt class="col-sm-3">Deskripsi</dt>
-        <dd class="col-sm-9">{{ $permintaan->deskripsi }}</dd>
-        @if ($permintaan->alasan_penolakan)
-            <dt class="col-sm-3">Alasan penolakan</dt>
-            <dd class="col-sm-9">{{ $permintaan->alasan_penolakan }}</dd>
-        @endif
-    </dl>
+    <div class="card detail-card">
+        <div class="card-header">
+            <i class="bi bi-info-circle"></i><span>Informasi permintaan</span>
+        </div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <dt>Perangkat Daerah</dt>
+                <dd>{{ $permintaan->perangkatDaerah->nama }}</dd>
+                <dt>Pemohon</dt>
+                <dd>{{ $permintaan->pemohon->nama }}</dd>
+                <dt>Jenis</dt>
+                <dd>{{ str_replace('_', ' ', $permintaan->jenis->value) }}</dd>
+                <dt>Prioritas</dt>
+                <dd>{{ $permintaan->prioritas?->value ?? 'Belum ditentukan' }}</dd>
+                <dt>Developer</dt>
+                <dd>{{ $permintaan->developer?->nama ?? 'Belum ditugaskan' }}</dd>
+                <dt>Target tanggal</dt>
+                <dd>{{ $permintaan->target_tanggal?->format('d-m-Y') ?? 'Tidak ditentukan' }}</dd>
+                <dt>Deskripsi</dt>
+                <dd>{{ $permintaan->deskripsi }}</dd>
+                @if ($permintaan->alasan_penolakan)
+                    <dt>Alasan penolakan</dt>
+                    <dd>{{ $permintaan->alasan_penolakan }}</dd>
+                @endif
+            </dl>
+        </div>
+    </div>
 
     @can('delete', $permintaan)
         <form method="POST" action="{{ route('permintaan.destroy', $permintaan) }}" class="mb-4">
@@ -54,130 +70,159 @@
             @method('DELETE')
             <button class="btn btn-outline-danger" type="submit"
                 onclick="return confirm('Hapus permintaan ini? Riwayat status tetap disimpan.')">
-                Hapus permintaan
+                <i class="bi bi-trash"></i><span>Hapus permintaan</span>
             </button>
         </form>
     @endcan
 
     <div class="alert d-none" id="aksi-ajax-message" role="status" aria-live="polite"></div>
-    <section class="mb-4" id="status-actions">
-        <h2 class="h5">Aksi status</h2>
-        @if ($permintaan->status->value === 'diajukan' && auth()->user()->peran->value === 'admin')
-            <form method="POST" action="{{ route('permintaan.verify', $permintaan) }}"
-                class="mb-3" data-ajax-form>
-                @csrf
-                @method('PATCH')
-                <label class="form-label" for="catatan-verifikasi">Catatan verifikasi (opsional)</label>
-                <textarea class="form-control mb-2" id="catatan-verifikasi" name="catatan" rows="2"></textarea>
-                <button class="btn btn-primary" type="submit">Verifikasi</button>
-            </form>
-            <form method="POST" action="{{ route('permintaan.reject', $permintaan) }}"
-                class="mb-3" data-ajax-form data-client-validation>
-                @csrf
-                @method('PATCH')
-                <label class="form-label" for="alasan-penolakan">Alasan penolakan</label>
-                <textarea class="form-control mb-2" id="alasan-penolakan" name="alasan_penolakan"
-                    rows="2" required></textarea>
-                <div class="invalid-feedback mb-2">Alasan penolakan wajib diisi.</div>
-                <button class="btn btn-outline-danger" type="submit">Tolak</button>
-            </form>
-        @elseif ($permintaan->status->value === 'diverifikasi' && auth()->user()->peran->value === 'admin')
-            <form method="POST" action="{{ route('permintaan.approve', $permintaan) }}"
-                class="row g-2 mb-3" data-ajax-form data-client-validation>
-                @csrf
-                @method('PATCH')
-                <div class="col-md-4">
-                    <label class="form-label" for="prioritas">Prioritas</label>
-                    <select class="form-select" id="prioritas" name="prioritas" required>
-                        <option value="">Pilih prioritas</option>
-                        @foreach ($prioritas as $pilihan)
-                            <option value="{{ $pilihan->value }}">{{ ucfirst($pilihan->value) }}</option>
-                        @endforeach
-                    </select>
-                    <div class="invalid-feedback">Pilih prioritas.</div>
-                </div>
-                <div class="col-md-5">
-                    <label class="form-label" for="developer_id">Developer</label>
-                    <select class="form-select" id="developer_id" name="developer_id" required>
-                        <option value="">Pilih developer</option>
-                        @foreach ($developers as $developer)
-                            <option value="{{ $developer->id }}">{{ $developer->nama }}</option>
-                        @endforeach
-                    </select>
-                    <div class="invalid-feedback">Pilih developer.</div>
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="catatan-setuju">Catatan (opsional)</label>
-                    <textarea class="form-control" id="catatan-setuju" name="catatan" rows="2"></textarea>
-                </div>
-                <div class="col-12">
-                    <button class="btn btn-primary" type="submit">Setujui dan tugaskan</button>
-                </div>
-            </form>
-        @elseif ($permintaan->status->value === 'disetujui' && auth()->user()->peran->value === 'developer')
-            @can('startWork', $permintaan)
-                <form method="POST" action="{{ route('permintaan.start-work', $permintaan) }}"
-                    class="mb-3" data-ajax-form>
+
+    <section class="card detail-card" id="status-actions">
+        <div class="card-header"><h2 class="h6 mb-0">Aksi status</h2></div>
+        <div class="card-body status-actions-grid">
+            @if ($permintaan->status->value === 'diajukan' && auth()->user()->peran->value === 'admin')
+                <form method="POST" action="{{ route('permintaan.verify', $permintaan) }}"
+                    class="action-panel mb-0" data-ajax-form>
                     @csrf
                     @method('PATCH')
-                    <button class="btn btn-primary" type="submit">Mulai kerjakan</button>
+                    <label class="form-label" for="catatan-verifikasi">Catatan verifikasi (opsional)</label>
+                    <textarea class="form-control mb-2" id="catatan-verifikasi" name="catatan" rows="2"></textarea>
+                    <button class="btn btn-primary" type="submit">Verifikasi</button>
                 </form>
-            @endcan
-        @elseif ($permintaan->status->value === 'dikerjakan' && auth()->user()->peran->value === 'developer')
-            @can('addProgress', $permintaan)
-                <form method="POST" action="{{ route('permintaan.progress', $permintaan) }}"
-                    class="mb-3" data-ajax-form data-client-validation>
-                    @csrf
-                    <label class="form-label" for="catatan-progres">Catatan progres</label>
-                    <textarea class="form-control mb-2" id="catatan-progres" name="catatan" rows="2" required></textarea>
-                    <div class="invalid-feedback mb-2">Catatan progres wajib diisi.</div>
-                    <button class="btn btn-outline-primary" type="submit">Tambah catatan</button>
-                </form>
-            @endcan
-            @can('complete', $permintaan)
-                <form method="POST" action="{{ route('permintaan.complete', $permintaan) }}"
-                    class="mb-3" data-ajax-form data-client-validation>
+                <form method="POST" action="{{ route('permintaan.reject', $permintaan) }}"
+                    class="action-panel mb-0" data-ajax-form data-client-validation>
                     @csrf
                     @method('PATCH')
-                    <label class="form-label" for="catatan-selesai">Catatan penyelesaian</label>
-                    <textarea class="form-control mb-2" id="catatan-selesai" name="catatan" rows="2" required></textarea>
-                    <div class="invalid-feedback mb-2">Catatan penyelesaian wajib diisi.</div>
-                    <button class="btn btn-success" type="submit">Selesaikan</button>
+                    <label class="form-label" for="alasan-penolakan">Alasan penolakan</label>
+                    <textarea class="form-control mb-2" id="alasan-penolakan" name="alasan_penolakan"
+                        rows="2" required></textarea>
+                    <div class="invalid-feedback mb-2">Alasan penolakan wajib diisi.</div>
+                    <button class="btn btn-outline-danger" type="submit">Tolak</button>
                 </form>
-            @endcan
-        @endif
+            @elseif ($permintaan->status->value === 'diverifikasi' && auth()->user()->peran->value === 'admin')
+                <form method="POST" action="{{ route('permintaan.approve', $permintaan) }}"
+                    class="action-panel row g-2 mb-0" data-ajax-form data-client-validation>
+                    @csrf
+                    @method('PATCH')
+                    <div class="col-md-4">
+                        <label class="form-label" for="prioritas">Prioritas</label>
+                        <select class="form-select" id="prioritas" name="prioritas" required>
+                            <option value="">Pilih prioritas</option>
+                            @foreach ($prioritas as $pilihan)
+                                <option value="{{ $pilihan->value }}">{{ ucfirst($pilihan->value) }}</option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback">Pilih prioritas.</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="developer_id">Developer</label>
+                        <select class="form-select" id="developer_id" name="developer_id" required>
+                            <option value="">Pilih developer</option>
+                            @foreach ($developers as $developer)
+                                <option value="{{ $developer->id }}">{{ $developer->nama }}</option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback">Pilih developer.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="catatan-setuju">Catatan (opsional)</label>
+                        <textarea class="form-control" id="catatan-setuju" name="catatan" rows="2"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-primary" type="submit">Setujui dan tugaskan</button>
+                    </div>
+                </form>
+            @elseif ($permintaan->status->value === 'disetujui' && auth()->user()->peran->value === 'developer')
+                @can('startWork', $permintaan)
+                    <form method="POST" action="{{ route('permintaan.start-work', $permintaan) }}"
+                        class="action-panel mb-0" data-ajax-form>
+                        @csrf
+                        @method('PATCH')
+                        <button class="btn btn-primary" type="submit">Mulai kerjakan</button>
+                    </form>
+                @endcan
+            @elseif ($permintaan->status->value === 'dikerjakan' && auth()->user()->peran->value === 'developer')
+                @can('addProgress', $permintaan)
+                    <form method="POST" action="{{ route('permintaan.progress', $permintaan) }}"
+                        class="action-panel mb-0" data-ajax-form data-client-validation>
+                        @csrf
+                        <label class="form-label" for="catatan-progres">Catatan progres</label>
+                        <textarea class="form-control mb-2" id="catatan-progres" name="catatan" rows="2" required></textarea>
+                        <div class="invalid-feedback mb-2">Catatan progres wajib diisi.</div>
+                        <button class="btn btn-outline-primary" type="submit">Tambah catatan</button>
+                    </form>
+                @endcan
+                @can('complete', $permintaan)
+                    <form method="POST" action="{{ route('permintaan.complete', $permintaan) }}"
+                        class="action-panel mb-0" data-ajax-form data-client-validation>
+                        @csrf
+                        @method('PATCH')
+                        <label class="form-label" for="catatan-selesai">Catatan penyelesaian</label>
+                        <textarea class="form-control mb-2" id="catatan-selesai" name="catatan" rows="2" required></textarea>
+                        <div class="invalid-feedback mb-2">Catatan penyelesaian wajib diisi.</div>
+                        <button class="btn btn-success" type="submit">Selesaikan</button>
+                    </form>
+                @endcan
+            @else
+                <div class="empty-state py-2">
+                    <i class="bi bi-hourglass-split"></i>
+                    <p class="mb-0">Belum ada aksi untuk Anda pada status ini.</p>
+                </div>
+            @endif
+        </div>
     </section>
 
-    <section class="mb-4">
-        <h2 class="h5">Lampiran</h2>
-        @forelse ($permintaan->lampiran as $lampiran)
-            <p>
-                <a href="{{ route('lampiran.download', $lampiran) }}">{{ $lampiran->nama_file }}</a>
-                ({{ number_format($lampiran->ukuran / 1024, 1) }} KB)
-            </p>
-        @empty
-            <p class="text-secondary">Tidak ada lampiran.</p>
-        @endforelse
-    </section>
+    <div class="row g-4">
+        <section class="col-12 col-lg-6" aria-labelledby="lampiran-heading">
+            <div class="card detail-card h-100">
+                <div class="card-header"><h2 class="h6 mb-0" id="lampiran-heading">Lampiran</h2></div>
+                <div class="card-body">
+                    @if ($permintaan->lampiran->isNotEmpty())
+                        <ul class="attachment-list">
+                            @foreach ($permintaan->lampiran as $lampiran)
+                                <li class="attachment-item">
+                                    <span class="text-truncate">
+                                        <i class="bi bi-paperclip"></i>{{ $lampiran->nama_file }}
+                                    </span>
+                                    <span class="d-flex align-items-center gap-2">
+                                        <span class="attachment-meta">{{ number_format($lampiran->ukuran / 1024, 1) }} KB</span>
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            href="{{ route('lampiran.download', $lampiran) }}">Unduh</a>
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <div class="empty-state py-2">
+                            <i class="bi bi-paperclip"></i>
+                            <p class="mb-0">Tidak ada lampiran.</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </section>
+    </div>
 
-    <section>
-        <h2 class="h5">Riwayat dan catatan</h2>
-        <div class="table-responsive">
-            <table class="table table-sm">
-                <thead>
-                    <tr><th>Waktu</th><th>Status</th><th>Pelaku</th><th>Catatan</th></tr>
-                </thead>
-                <tbody id="riwayat-timeline">
-                    @foreach ($permintaan->riwayatStatus->sortBy('waktu') as $riwayat)
-                        <tr>
-                            <td>{{ $riwayat->waktu->format('d-m-Y H:i') }}</td>
-                            <td>{{ $riwayat->status_dari?->value ?? 'baru' }} → {{ $riwayat->status_ke->value }}</td>
-                            <td>{{ $riwayat->user->nama }}</td>
-                            <td>{{ $riwayat->catatan ?? '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+    <section class="card detail-card mt-4" aria-labelledby="riwayat-heading">
+        <div class="card-header"><h2 class="h6 mb-0" id="riwayat-heading">Riwayat dan catatan</h2></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Waktu</th><th>Status</th><th>Pelaku</th><th>Catatan</th></tr>
+                    </thead>
+                    <tbody id="riwayat-timeline">
+                        @foreach ($permintaan->riwayatStatus->sortBy('waktu') as $riwayat)
+                            <tr>
+                                <td>{{ $riwayat->waktu->format('d-m-Y H:i') }}</td>
+                                <td>{{ $riwayat->status_dari?->value ?? 'baru' }} → {{ $riwayat->status_ke->value }}</td>
+                                <td>{{ $riwayat->user->nama }}</td>
+                                <td>{{ $riwayat->catatan ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 @endsection

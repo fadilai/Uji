@@ -4,48 +4,87 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk - Permintaan Pengembangan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/meteoric.css') }}" rel="stylesheet">
 </head>
-<body class="bg-light">
-    <main class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-        <div class="card shadow-sm w-100" style="max-width: 420px">
-            <div class="card-body p-4">
-                <h1 class="h4 mb-3">Masuk</h1>
-                <p class="text-secondary">Sistem Permintaan Pengembangan Aplikasi</p>
+<body class="login-page">
+    <main class="login-shell">
+        <aside class="login-aside d-none d-md-flex">
+            <div>
+                <a class="app-brand" href="{{ route('login') }}">
+                    <span class="app-brand-mark">P</span>
+                    <span>
+                        Permintaan Aplikasi
+                        <span class="app-brand-text"><small>Diskominfo</small></span>
+                    </span>
+                </a>
+                <h2>Sistem Permintaan Pengembangan Aplikasi</h2>
+                <p>Kelola pengajuan, pemantauan, penugasan, dan penyelesaian permintaan pengembangan aplikasi perangkat daerah dalam satu tempat.</p>
+            </div>
+            <ul class="login-feature-list">
+                <li><i class="bi bi-kanban"></i><span>Alur status permintaan yang transparan</span></li>
+                <li><i class="bi bi-shield-check"></i><span>Akses berbasis peran dan perangkat daerah</span></li>
+                <li><i class="bi bi-paperclip"></i><span>Lampiran privat dan riwayat aktivitas</span></li>
+                <li><i class="bi bi-clock-history"></i><span>Pemantauan progres hingga penyelesaian</span></li>
+            </ul>
+        </aside>
 
-                @if (session('status'))
-                    <div class="alert alert-success" role="status">{{ session('status') }}</div>
-                @endif
-                @if ($errors->any())
-                    <div class="alert alert-danger" role="alert">
-                        <ul class="mb-0">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+        <div class="login-panel">
+            <div class="app-brand d-md-none">
+                <span class="app-brand-mark">M</span>
+                <span>
+                    Meteoric
+                    <span class="app-brand-text"><small>CMS · Diskominfo</small></span>
+                </span>
+            </div>
 
-                <form method="POST" action="{{ route('login.store') }}" data-client-validation>
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label" for="username">Username</label>
+            <h1>Masuk</h1>
+            <p class="page-subtitle">Sistem Permintaan Pengembangan Aplikasi</p>
+
+            @if (session('status'))
+                <div class="alert alert-success" role="status">{{ session('status') }}</div>
+            @endif
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('login.store') }}" data-client-validation class="modern-form">
+                @csrf
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username</label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text bg-transparent"><i class="bi bi-person"></i></span>
                         <input class="form-control @error('username') is-invalid @enderror" id="username"
                             name="username" value="{{ old('username') }}" autocomplete="username"
                             required autofocus>
                         <div class="invalid-feedback">Username wajib diisi.</div>
-                        @error('username')<div class="text-danger small">{{ $message }}</div>@enderror
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="password">Password</label>
+                    @error('username')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text bg-transparent"><i class="bi bi-lock"></i></span>
                         <input class="form-control @error('password') is-invalid @enderror" id="password"
                             name="password" type="password" autocomplete="current-password" required>
                         <div class="invalid-feedback">Password wajib diisi.</div>
-                        @error('password')<div class="text-danger small">{{ $message }}</div>@enderror
                     </div>
-                    <button class="btn btn-primary w-100" type="submit">Masuk</button>
-                </form>
-            </div>
+                    @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
+                <button class="btn btn-primary w-100 mt-2" type="submit">
+                    <i class="bi bi-box-arrow-in-right"></i><span>Masuk</span>
+                </button>
+            </form>
         </div>
     </main>
     <script src="{{ asset('js/app.js') }}" defer></script>
