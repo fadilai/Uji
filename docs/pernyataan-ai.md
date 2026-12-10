@@ -25,6 +25,8 @@ Saya menyatakan telah membaca, memahami, dan mampu menjelaskan serta memodifikas
 
 **Tanggal:** `[10 DESEMBER 2026]`
 
-**Tanda tangan:** `[TANDA TANGAN PESERTA]`
+**Tanda tangan:**
+
+![Tanda tangan peserta](ttd.png)
 
 **Nama jelas:** `[FADIL AINUDDIN]`
