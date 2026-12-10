@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { LiquidGlass } from './LiquidGlass';
 import { colors } from './theme';
 
 interface LoadingIndicatorProps {
@@ -10,20 +11,30 @@ export function LoadingIndicator({
   message = 'Memuat data...',
 }: LoadingIndicatorProps): React.JSX.Element {
   return (
-    <View style={styles.container} accessibilityRole="progressbar">
+    <LiquidGlass
+      accessibilityRole="progressbar"
+      borderRadius={22}
+      variant="thin"
+      style={styles.container}
+      contentStyle={styles.content}
+    >
       <ActivityIndicator size="large" color={colors.primary} />
       <Text style={styles.message}>{message}</Text>
-    </View>
+    </LiquidGlass>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    margin: 16,
     minHeight: 180,
+    padding: 24,
+    width: 'auto',
+  },
+  content: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
   },
   message: {
     color: colors.muted,

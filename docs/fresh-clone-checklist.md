@@ -21,7 +21,7 @@ Tujuan: mengikuti instruksi root `README.md` dari folder clone kosong dan mencat
 | `.env` dan `key:generate` | **Lulus** | `.env` dibuat dari `.env.example`; `php artisan key:generate --force` berhasil. File `.env` hanya ada pada clone sementara dan tidak disalin ke workspace/commit. |
 | Migrasi + seeder | **Lulus dengan batasan** | Seluruh migrasi dan seeder berjalan pada SQLite in-memory dari clone bersih. Ini menguji alur bootstrap, bukan kompatibilitas penuh dengan MySQL Oracle 8. |
 | Tes backend | **Lulus** | `php artisan test`: 34 tes, 455 assertion. |
-| API route list | **Lulus** | `php artisan route:list --path=api` menampilkan 5 route: login, logout, me, daftar permintaan, dan detail permintaan. |
+| API route list | **Lulus** | `php artisan route:list --path=api` menampilkan 6 route: login, logout, me, daftar permintaan, detail permintaan, dan unduh lampiran. |
 | `npm install` dari clone | **Gagal — `ENOSPC`** | Instalasi terhenti saat ekstraksi paket dengan `no space left on device`. Pada pemeriksaan sesudahnya, volume menunjukkan 2.7 GiB kosong dan kapasitas 99%; `node_modules` clone hanya terpasang sebagian. Ini masalah kapasitas disk lingkungan uji, bukan bukti kegagalan kode. |
 | Typecheck/lint/Jest/build mobile pada clone | **Tidak dijalankan** | Tidak dilanjutkan setelah `npm install` gagal. Di workspace utama pemeriksaan typecheck, lint, Jest, `assembleDebug`, dan `assembleRelease` sebelumnya berhasil. |
 | APK lokal | **Lulus** | Release dibangun per ABI, tanpa universal APK. Pilih varian yang sesuai perangkat; APK release memakai debug signing dan hanya untuk pengujian. |

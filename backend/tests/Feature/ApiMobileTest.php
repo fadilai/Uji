@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -207,6 +208,34 @@ class ApiMobileTest extends TestCase
         $this->getJsonWithToken($this->tokenFor($admin), '/api/permintaan/999999')
             ->assertNotFound()
             ->assertJsonPath('success', false);
+    }
+
+    public function test_attachment_download_uses_api_policy_and_private_disk(): void
+    {
+        Storage::fake('private');
+
+        [$unitA, $unitB, $operatorA, $operatorPeer, $operatorB, $developerA, $developerB, $admin] = $this->createActors();
+        $own = $this->createRequest($operatorA, $unitA, StatusPermintaan::Diajukan);
+        $lampiran = Lampiran::query()->create([
+            'permintaan_id' => $own->id,
+            'nama_file' => 'spesifikasi.pdf',
+            'path' => 'permintaan/spesifikasi.pdf',
+            'ukuran' => 14,
+            'tipe' => 'application/pdf',
+        ]);
+        Storage::disk('private')->put($lampiran->path, 'isi-pdf-uji');
+
+        $url = "/api/lampiran/{$lampiran->id}/download";
+        $response = $this->getJsonWithToken($this->tokenFor($operatorA), $url);
+        $response
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('content-disposition', 'attachment; filename=spesifikasi.pdf');
+        $this->assertSame('isi-pdf-uji', $response->streamedContent());
+
+        $this->getJsonWithToken($this->tokenFor($operatorPeer), $url)->assertForbidden();
+        $this->getJsonWithToken($this->tokenFor($developerA), $url)->assertForbidden();
+        $this->getJsonWithToken($this->tokenFor($admin), $url)->assertOk();
     }
 
     public function test_api_errors_never_expose_debug_details_and_login_is_throttled(): void

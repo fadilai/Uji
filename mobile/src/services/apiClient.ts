@@ -57,6 +57,10 @@ class ApiClient {
     this.accessToken = token;
   }
 
+  getAccessToken(): string | null {
+    return this.accessToken;
+  }
+
   setUnauthorizedHandler(handler: (() => void | Promise<void>) | null): void {
     this.unauthorizedHandler = handler;
   }

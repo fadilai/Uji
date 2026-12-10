@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -9,11 +9,18 @@ import {
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ErrorState } from '../components/ErrorState';
-import { LoadingIndicator } from '../components/LoadingIndicator';
+import {
+  AmbientBackground,
+  LiquidGlass,
+  LiquidPressable,
+} from '../components/LiquidGlass';
+import { PermintaanDetailSkeleton } from '../components/Skeleton';
 import { StatusBadge } from '../components/StatusBadge';
 import { colors } from '../components/theme';
-import type { PermintaanDetail } from '../models/Permintaan';
+import type { Lampiran, PermintaanDetail } from '../models/Permintaan';
+import { attachmentService } from '../services/attachmentService';
 import { permintaanService } from '../services/permintaanService';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
@@ -72,6 +79,8 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [openingAttachmentId, setOpeningAttachmentId] = useState<number | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
   const loadDetail = useCallback(
     async (refresh = false) => {
@@ -99,24 +108,59 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
     [id],
   );
 
+  const openAttachment = async (attachment: Lampiran): Promise<void> => {
+    if (openingAttachmentId !== null) return;
+
+    setAttachmentError(null);
+    setOpeningAttachmentId(attachment.id);
+    try {
+      await attachmentService.open(attachment);
+    } catch (openError) {
+      setAttachmentError(
+        openError instanceof Error
+          ? openError.message
+          : 'Lampiran tidak dapat dibuka. Silakan coba lagi.',
+      );
+    } finally {
+      setOpeningAttachmentId(null);
+    }
+  };
+
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
 
   if (isLoading && detail === null) {
-    return <LoadingIndicator message="Memuat detail permintaan..." />;
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <AmbientBackground />
+        <PermintaanDetailSkeleton />
+      </SafeAreaView>
+    );
   }
 
   if (error && detail === null) {
-    return <ErrorState message={error} onRetry={() => loadDetail()} />;
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <AmbientBackground />
+        <View style={styles.centerState}>
+          <ErrorState message={error} onRetry={() => loadDetail()} />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   if (detail === null) {
     return (
-      <ErrorState
-        message="Detail permintaan tidak tersedia."
-        onRetry={() => loadDetail()}
-      />
+      <SafeAreaView style={styles.safeArea}>
+        <AmbientBackground />
+        <View style={styles.centerState}>
+          <ErrorState
+            message="Detail permintaan tidak tersedia."
+            onRetry={() => loadDetail()}
+          />
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -124,7 +168,8 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+      <StatusBar barStyle="dark-content" />
+      <AmbientBackground />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -143,8 +188,7 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
           </View>
         ) : null}
 
-        {/* Kartu Utama: Header & Ringkasan Informasi */}
-        <View style={styles.card}>
+        <LiquidGlass variant="regular" borderRadius={24} style={styles.card}>
           <View style={styles.topMetaRow}>
             <View style={styles.numberBadge}>
               <Text style={styles.number}>#{detail.nomor}</Text>
@@ -227,10 +271,9 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
               <Text style={styles.rejectionText}>{detail.alasan_penolakan}</Text>
             </View>
           ) : null}
-        </View>
+        </LiquidGlass>
 
-        {/* Kartu Riwayat Status */}
-        <View style={styles.card}>
+        <LiquidGlass variant="regular" borderRadius={24} style={styles.card}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Riwayat Status</Text>
             <View style={styles.countBadge}>
@@ -295,10 +338,9 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
               })}
             </View>
           )}
-        </View>
+        </LiquidGlass>
 
-        {/* Kartu Lampiran */}
-        <View style={styles.card}>
+        <LiquidGlass variant="regular" borderRadius={24} style={styles.card}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Lampiran</Text>
             <View style={styles.countBadge}>
@@ -311,7 +353,19 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
           ) : (
             <View style={styles.attachmentList}>
               {detail.lampiran.map((attachment) => (
-                <View key={attachment.id} style={styles.attachmentCard}>
+                <LiquidPressable
+                  key={attachment.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Buka lampiran ${attachment.nama_file}`}
+                  accessibilityState={{
+                    busy: openingAttachmentId === attachment.id,
+                    disabled: openingAttachmentId !== null,
+                  }}
+                  disabled={openingAttachmentId !== null}
+                  onPress={() => openAttachment(attachment)}
+                  pressedScale={0.985}
+                  style={styles.attachmentCard}
+                >
                   <View style={styles.fileBadge}>
                     <Text style={styles.fileBadgeText}>
                       {getFileExtensionLabel(
@@ -328,11 +382,23 @@ export function PermintaanDetailScreen({ route }: Props): React.JSX.Element {
                       {formatSize(attachment.ukuran)} · {attachment.tipe}
                     </Text>
                   </View>
-                </View>
+                  <View style={styles.attachmentAction}>
+                    {openingAttachmentId === attachment.id ? (
+                      <ActivityIndicator color={colors.primary} />
+                    ) : (
+                      <Text style={styles.attachmentOpenText}>Buka</Text>
+                    )}
+                  </View>
+                </LiquidPressable>
               ))}
+              {attachmentError ? (
+                <Text style={styles.attachmentError} accessibilityRole="alert">
+                  {attachmentError}
+                </Text>
+              ) : null}
             </View>
           )}
-        </View>
+        </LiquidGlass>
       </ScrollView>
     </SafeAreaView>
   );
@@ -343,6 +409,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4F6F9',
     flex: 1,
   },
+  centerState: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
   content: {
     padding: 20,
     paddingBottom: 36,
@@ -351,17 +422,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderColor: '#EEF2F6',
-    borderRadius: 18,
-    borderWidth: 1,
-    elevation: 3,
     marginBottom: 16,
     padding: 20,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
   },
   topMetaRow: {
     alignItems: 'center',
@@ -610,5 +672,23 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 12,
     marginTop: 3,
+  },
+  attachmentAction: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 10,
+    minHeight: 44,
+    minWidth: 44,
+  },
+  attachmentOpenText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  attachmentError: {
+    color: colors.danger,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
   },
 });

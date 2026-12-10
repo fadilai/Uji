@@ -32,6 +32,8 @@ Versi yang dipasang di `package.json`:
 | `react-native-screens` | ^4.31.0 |
 | `react-native-safe-area-context` | ^5.11.1 |
 | `react-native-keychain` | ^11.0.0 |
+| `@react-native-community/blur` | ^4.4.1 |
+| `react-native-blob-util` | ^1.2.0 |
 | `@react-native-async-storage/async-storage` | ^3.1.1 |
 
 Versi navigasi 7.x dan modul native di atas dipasang bersama React Native 0.89.0 dan autolinking CLI. Gunakan Node.js **22.13.0 atau lebih baru** sesuai `engines` di `package.json`.

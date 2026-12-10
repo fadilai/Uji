@@ -122,6 +122,7 @@ Semua endpoint mengembalikan envelope JSON `{ success, message, data, meta }`. A
 | `GET` | `/api/me` | Bearer | Data pengguna tanpa password/token |
 | `GET` | `/api/permintaan` | Bearer | Daftar sesuai role; mendukung `status`, `page`, `per_page` |
 | `GET` | `/api/permintaan/{id}` | Bearer | Detail, riwayat, lampiran; akses tak berhak mendapat 403 |
+| `GET` | `/api/lampiran/{id}/download` | Bearer | Unduh/buka lampiran privat; policy `downloadAttachment`; berkas tidak ada mendapat 404 |
 
 Contoh berikut memakai akun lokal saja:
 
@@ -238,7 +239,7 @@ Daftar langkah dan hasil simulasi clone baru ada di [`docs/fresh-clone-checklist
 
 - **Backend:** Laravel Framework 13.46.0, Laravel Sanctum 4.x, PHPUnit 12.5.
 - **Web:** Bootstrap 5.3.8, DataTables 2.3.6, jQuery 3.7.1 melalui CDN; tidak memakai template admin berlisensi.
-- **Mobile:** React Native 0.89.0, React 19.3.0, React Native Community CLI 21.1.2, React Navigation 7.x, `react-native-screens` 4.31.0, `react-native-safe-area-context` 5.11.1, `react-native-keychain` 11.0.0, AsyncStorage 3.1.1.
+- **Mobile:** React Native 0.89.0, React 19.3.0, React Native Community CLI 21.1.2, React Navigation 7.x, `react-native-screens` 4.31.0, `react-native-safe-area-context` 5.11.1, `react-native-keychain` 11.0.0, `@react-native-community/blur` 4.4.1, `react-native-blob-util` 1.2.0, AsyncStorage 3.1.1.
 
 ## Log Kejujuran
 
@@ -246,14 +247,13 @@ Daftar langkah dan hasil simulasi clone baru ada di [`docs/fresh-clone-checklist
 
 - Migrasi, model, seeder, role/policy, autentikasi sesi, CRUD web, transisi status, riwayat status, dan lampiran privat.
 - API Sanctum untuk login/logout/profil/daftar/detail, pembatasan akses, respons JSON, Postman collection, dan tes Feature.
-- Mobile Android untuk login, daftar terfilter dan berpaginasi, detail/timeline, pengaturan BASE_URL, serta sesi/token aman.
+- Mobile Android untuk login, daftar terfilter dan berpaginasi, detail/timeline, membuka lampiran privat, pengaturan BASE_URL, serta sesi/token aman.
 - APK debug dan release berhasil dibuat lokal; lint, typecheck, dan tes otomatis telah dijalankan.
 - Folder mobile ada di `/mobile`.
 
 ### Belum dilakukan atau batasan yang diketahui
 
-- API tidak memiliki endpoint untuk membuat permintaan atau mengubah status; mobile juga belum menyediakan operasi tersebut. Endpoint mutasi status API tidak termasuk lima endpoint inti yang ditetapkan.
-- Mobile menampilkan informasi lampiran dari API, tetapi belum mengunduh lampiran.
+- API tidak memiliki endpoint untuk membuat permintaan atau mengubah status; mobile juga belum menyediakan operasi tersebut. Endpoint mutasi status API tidak termasuk enam endpoint inti yang tersedia.
 - APK release yang tersedia ditandatangani dengan debug key dan tidak layak untuk produksi.
 - MySQL Oracle 8 belum diuji di sesi ini; server lokal MariaDB 12.0.2 tersedia, sedangkan tes PHPUnit memakai SQLite in-memory.
 - Belum ada tangkapan layar emulator di `docs/screenshots/`; direktori itu disarankan untuk bukti pengumpulan.

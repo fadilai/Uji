@@ -18,6 +18,7 @@ export interface Lampiran {
   nama_file: string;
   ukuran: number;
   tipe: string;
+  url?: string;
 }
 
 export interface PermintaanDetail extends Permintaan {

@@ -14,6 +14,7 @@ class LampiranResource extends JsonResource
             'nama_file' => $this->nama_file,
             'ukuran' => $this->ukuran,
             'tipe' => $this->tipe,
+            'url' => route('api.lampiran.download', $this->id),
         ];
     }
 }

@@ -2,18 +2,22 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   RefreshControl,
-  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
-import { LoadingIndicator } from '../components/LoadingIndicator';
+import {
+  AmbientBackground,
+  LiquidGlass,
+  LiquidPressable,
+} from '../components/LiquidGlass';
+import { PermintaanListSkeleton } from '../components/Skeleton';
 import { StatusBadge } from '../components/StatusBadge';
 import { colors } from '../components/theme';
 import type { Permintaan } from '../models/Permintaan';
@@ -155,62 +159,62 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
     const priorityTheme = getPriorityStyle(item.prioritas);
 
     return (
-      <Pressable
+      <LiquidPressable
         accessibilityRole="button"
         accessibilityLabel={`Buka ${item.nomor}, ${item.judul}`}
         onPress={() => navigation.navigate('PermintaanDetail', { id: item.id })}
-        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+        pressedScale={0.985}
+        style={styles.cardPressable}
       >
-        {/* Top Row: Nomor Tiket + Status Badge */}
-        <View style={styles.cardTop}>
-          <View style={styles.numberBadge}>
-            <Text style={styles.number}>#{item.nomor}</Text>
-          </View>
-          <StatusBadge status={item.status} />
-        </View>
-
-        {/* Main Content: Judul & Perangkat Daerah */}
-        <Text style={styles.title} numberOfLines={2}>
-          {item.judul}
-        </Text>
-        <Text style={styles.department} numberOfLines={1}>
-          {item.perangkat_daerah ?? 'Perangkat daerah tidak tersedia'}
-        </Text>
-
-        {/* Divider */}
-        <View style={styles.cardDivider} />
-
-        {/* Footer Meta: Target Tanggal & Prioritas */}
-        <View style={styles.cardFooter}>
-          <View style={styles.metaGroup}>
-            <Text style={styles.metaLabel}>Target Selesai</Text>
-            <Text style={styles.metaValue}>{formatDate(item.target_tanggal)}</Text>
-          </View>
-
-          {item.prioritas ? (
-            <View
-              style={[
-                styles.priorityPill,
-                {
-                  backgroundColor: priorityTheme.bg,
-                  borderColor: priorityTheme.border,
-                },
-              ]}
-            >
-              <Text style={[styles.priorityText, { color: priorityTheme.text }]}>
-                {item.prioritas}
-              </Text>
+        <LiquidGlass variant="regular" borderRadius={24} style={styles.card}>
+          <View style={styles.cardTop}>
+            <View style={styles.numberBadge}>
+              <Text style={styles.number}>#{item.nomor}</Text>
             </View>
-          ) : null}
-        </View>
-      </Pressable>
+            <StatusBadge status={item.status} />
+          </View>
+
+          <Text style={styles.title} numberOfLines={2}>
+            {item.judul}
+          </Text>
+          <Text style={styles.department} numberOfLines={1}>
+            {item.perangkat_daerah ?? 'Perangkat daerah tidak tersedia'}
+          </Text>
+
+          <View style={styles.cardDivider} />
+
+          <View style={styles.cardFooter}>
+            <View style={styles.metaGroup}>
+              <Text style={styles.metaLabel}>Target Selesai</Text>
+              <Text style={styles.metaValue}>{formatDate(item.target_tanggal)}</Text>
+            </View>
+
+            {item.prioritas ? (
+              <View
+                style={[
+                  styles.priorityPill,
+                  {
+                    backgroundColor: priorityTheme.bg,
+                    borderColor: priorityTheme.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.priorityText, { color: priorityTheme.text }]}>
+                  {item.prioritas}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </LiquidGlass>
+      </LiquidPressable>
     );
   };
 
   const headerSection = (
-    <View style={styles.headerContainer}>
+    <LiquidGlass variant="thin" borderRadius={24} style={styles.headerContainer}>
       <View style={styles.headerTitleRow}>
         <View style={styles.headerTextBlock}>
+          <Text style={styles.eyebrow}>Workspace</Text>
           <Text style={styles.heading}>Daftar Permintaan</Text>
           <Text style={styles.subheading}>Pantau progres dan detail pengajuan aplikasi</Text>
         </View>
@@ -229,20 +233,17 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
         renderItem={({ item }) => {
           const active = selectedStatus === item.value;
           return (
-            <Pressable
+            <LiquidPressable
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               onPress={() => setSelectedStatus(item.value)}
-              style={({ pressed }) => [
-                styles.filterChip,
-                active && styles.activeFilterChip,
-                pressed && styles.filterChipPressed,
-              ]}
+              pressedScale={0.96}
+              style={[styles.filterChip, active && styles.activeFilterChip]}
             >
               <Text style={[styles.filterText, active && styles.activeFilterText]}>
                 {item.label}
               </Text>
-            </Pressable>
+            </LiquidPressable>
           );
         }}
         showsHorizontalScrollIndicator={false}
@@ -254,18 +255,17 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
           <ErrorState message={error} onRetry={retry} />
         </View>
       ) : null}
-    </View>
+    </LiquidGlass>
   );
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F4F6F9" />
+      <StatusBar barStyle="dark-content" />
+      <AmbientBackground />
       {headerSection}
 
       {isLoading && items.length === 0 ? (
-        <View style={styles.centerState}>
-          <LoadingIndicator message="Memuat permintaan..." />
-        </View>
+        <PermintaanListSkeleton />
       ) : error && items.length === 0 ? (
         <View style={styles.centerState}>
           <ErrorState message={error} onRetry={retry} />
@@ -285,16 +285,14 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
               {isLoadingMore ? (
                 <ActivityIndicator color={colors.primary} />
               ) : items.length < total ? (
-                <Pressable
+                <LiquidPressable
                   accessibilityRole="button"
                   onPress={loadMore}
-                  style={({ pressed }) => [
-                    styles.moreButton,
-                    pressed && styles.moreButtonPressed,
-                  ]}
+                  pressedScale={0.96}
+                  style={styles.moreButton}
                 >
                   <Text style={styles.moreButtonText}>Muat lebih banyak</Text>
-                </Pressable>
+                </LiquidPressable>
               ) : items.length > 0 ? (
                 <Text style={styles.endText}>Semua permintaan telah ditampilkan</Text>
               ) : null}
@@ -328,10 +326,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerContainer: {
-    backgroundColor: '#F4F6F9',
-    borderBottomColor: '#E2E8F0',
-    borderBottomWidth: 1,
-    paddingTop: 12,
+    marginBottom: 14,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingBottom: 4,
+    paddingHorizontal: 0,
+    paddingTop: 14,
   },
   headerTitleRow: {
     alignItems: 'flex-start',
@@ -343,11 +343,19 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 12,
   },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginBottom: 3,
+    textTransform: 'uppercase',
+  },
   heading: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: 0.1,
+    fontSize: 24,
+    fontWeight: '900',
+    letterSpacing: -0.3,
   },
   subheading: {
     color: colors.muted,
@@ -355,8 +363,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   totalBadge: {
-    backgroundColor: colors.surface,
-    borderColor: '#E2E8F0',
+    backgroundColor: 'rgba(109, 94, 252, 0.10)',
+    borderColor: 'rgba(109, 94, 252, 0.18)',
     borderRadius: 20,
     borderWidth: 1,
     marginTop: 2,
@@ -376,11 +384,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   filterChip: {
-    backgroundColor: colors.surface,
-    borderColor: '#E2E8F0',
-    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.58)',
+    borderColor: 'rgba(15, 23, 42, 0.10)',
+    borderRadius: 999,
     borderWidth: 1,
     marginRight: 8,
+    minHeight: 38,
     paddingHorizontal: 15,
     paddingVertical: 8,
   },
@@ -392,9 +401,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
-  },
-  filterChipPressed: {
-    opacity: 0.85,
   },
   filterText: {
     color: colors.text,
@@ -422,22 +428,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 16,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: '#EEF2F6',
-    borderRadius: 18,
-    borderWidth: 1,
-    elevation: 3,
+  cardPressable: {
     marginBottom: 14,
-    padding: 18,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
   },
-  cardPressed: {
-    opacity: 0.94,
-    transform: [{ scale: 0.99 }],
+  card: {
+    padding: 18,
   },
   cardTop: {
     alignItems: 'center',
@@ -445,8 +440,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   numberBadge: {
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
+    backgroundColor: 'rgba(109, 94, 252, 0.10)',
+    borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -469,7 +464,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   cardDivider: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: 'rgba(15, 23, 42, 0.08)',
     height: 1,
     marginVertical: 14,
   },
@@ -512,15 +507,13 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   moreButton: {
-    backgroundColor: colors.surface,
-    borderColor: colors.primary,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    backgroundColor: 'rgba(255, 255, 255, 0.58)',
+    borderColor: 'rgba(109, 94, 252, 0.28)',
+    borderRadius: 14,
+    borderWidth: 1,
+    minHeight: 46,
     paddingHorizontal: 20,
     paddingVertical: 11,
-  },
-  moreButtonPressed: {
-    opacity: 0.85,
   },
   moreButtonText: {
     color: colors.primary,

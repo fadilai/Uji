@@ -27,7 +27,7 @@ function App(): React.JSX.Element {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
         <BootSplashController />
         <RootNavigator />
       </AuthProvider>

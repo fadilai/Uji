@@ -33,6 +33,12 @@
       "description": "Ganti dengan ID permintaan yang boleh diakses oleh pengguna aktif."
     },
     {
+      "key": "lampiran_id",
+      "value": "1",
+      "type": "string",
+      "description": "Ganti dengan ID lampiran pada permintaan yang boleh diakses oleh pengguna aktif."
+    },
+    {
       "key": "other_request_id",
       "value": "2",
       "type": "string",
@@ -423,6 +429,30 @@
                 "api",
                 "permintaan",
                 "{{request_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unduh lampiran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lampiran/{{lampiran_id}}/download",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "lampiran",
+                "{{lampiran_id}}",
+                "download"
               ]
             }
           }

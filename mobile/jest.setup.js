@@ -1,3 +1,14 @@
+jest.mock('react-native-bootsplash', () => ({
+  __esModule: true,
+  default: {
+    hide: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
+jest.mock('@react-native-community/blur', () => ({
+  BlurView: () => null,
+}));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   (() => {
     const values = new Map();
