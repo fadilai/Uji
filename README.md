@@ -17,6 +17,25 @@ Prototipe full-stack untuk mengajukan, melacak, memproses, dan mengaudit permint
 
 > **Catatan versi database:** pengujian Feature PHPUnit memakai SQLite in-memory seperti konfigurasi `phpunit.xml`. Migrasi lokal tercatat berjalan pada MariaDB 12.0.2. Versi server MySQL 8.0 yang terpisah belum diverifikasi.
 
+## Server produksi
+
+Aplikasi yang sudah berjalan dapat diakses di:
+
+- **Aplikasi web:** [https://permintaan.direbahin.id](https://permintaan.direbahin.id)
+- **Halaman login:** [https://permintaan.direbahin.id/login](https://permintaan.direbahin.id/login)
+- **Base URL API:** [https://permintaan.direbahin.id/api](https://permintaan.direbahin.id/api)
+
+Endpoint API produksi:
+
+| Metode | Endpoint | Autentikasi | Fungsi |
+|---|---|---|---|
+| `POST` | [`/api/login`](https://permintaan.direbahin.id/api/login) | Tidak | Login dan memperoleh token Bearer |
+| `POST` | [`/api/logout`](https://permintaan.direbahin.id/api/logout) | Bearer | Cabut token aktif |
+| `GET` | [`/api/me`](https://permintaan.direbahin.id/api/me) | Bearer | Data pengguna login |
+| `GET` | [`/api/permintaan`](https://permintaan.direbahin.id/api/permintaan) | Bearer | Daftar permintaan sesuai role |
+| `GET` | [`/api/permintaan/{id}`](https://permintaan.direbahin.id/api/permintaan/1) | Bearer | Detail permintaan |
+| `GET` | [`/api/lampiran/{id}/download`](https://permintaan.direbahin.id/api/lampiran/1/download) | Bearer | Unduh lampiran privat |
+
 ## Arsitektur
 
 ```mermaid
