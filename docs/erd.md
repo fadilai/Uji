@@ -67,7 +67,3 @@ erDiagram
 ```
 
 `perangkat_daerah_id` pada `users` dan `developer_id` pada `permintaan` bersifat nullable. Kolom `status_dari` pada riwayat juga nullable untuk status awal permintaan.
-
-## Ekspor ke gambar atau PDF
-
-Salin kode Mermaid di atas (tanpa tanda pagar pembuka/penutup) ke [Mermaid Live Editor](https://mermaid.live), lalu gunakan menu **Actions → PNG/SVG** untuk gambar atau **Print** pada browser dan pilih **Save as PDF**. Alternatifnya, simpan blok Mermaid sebagai berkas `.mmd` lalu gunakan Mermaid CLI (`mmdc -i docs/erd.mmd -o docs/erd.svg`); ubah ekstensi keluaran menjadi `.pdf` untuk PDF.
