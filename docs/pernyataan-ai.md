@@ -1,6 +1,6 @@
 # Pernyataan Penggunaan AI
 
-**Nama peserta:** `[ISI NAMA PESERTA]`
+**Nama peserta:** `[FADIL AINUDDIN]`
 
 **Alat AI yang dipakai:** AI assistant menggunakan Copilot SDK di VS Code.
 
@@ -23,8 +23,8 @@
 
 Saya menyatakan telah membaca, memahami, dan mampu menjelaskan serta memodifikasi seluruh kode yang dikumpulkan. Saya memahami bahwa alat AI digunakan sebagai bantuan, dan saya bertanggung jawab atas kebenaran, keamanan, serta hasil verifikasi seluruh pekerjaan.
 
-**Tanggal:** `[ISI TANGGAL PENANDATANGANAN]`
+**Tanggal:** `[10 DESEMBER 2026]`
 
 **Tanda tangan:** `[TANDA TANGAN PESERTA]`
 
-**Nama jelas:** `[ISI NAMA PESERTA]`
+**Nama jelas:** `[FADIL AINUDDIN]`
