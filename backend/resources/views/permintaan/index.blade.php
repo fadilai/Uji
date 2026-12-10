@@ -25,7 +25,7 @@
     <div class="toolbar">
         <div class="toolbar-field">
             <label class="form-label" for="filter-status">Filter status</label>
-            <select class="form-select" id="filter-status">
+            <select class="form-select" id="filter-status" aria-describedby="filter-status-hint">
                 <option value="">Semua status yang dapat dilihat</option>
                 <option value="diajukan">Diajukan</option>
                 <option value="diverifikasi">Diverifikasi</option>
@@ -34,6 +34,7 @@
                 <option value="dikerjakan">Dikerjakan</option>
                 <option value="selesai">Selesai</option>
             </select>
+            <div class="form-text" id="filter-status-hint">Batasi daftar berdasarkan status permintaan.</div>
         </div>
     </div>
 

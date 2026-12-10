@@ -33,8 +33,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-user-form]').forEach((form) => {
         const role = form.querySelector('[name="peran"]');
         const device = form.querySelector('[data-device-select]');
+        const requiredMarker = form.querySelector('.perangkat-required-marker');
         const updateDeviceRequirement = () => {
             device.required = role.value === 'operator';
+            if (requiredMarker) requiredMarker.hidden = !device.required;
         };
 
         role.addEventListener('change', updateDeviceRequirement);

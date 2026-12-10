@@ -61,24 +61,27 @@
             <form method="POST" action="{{ route('login.store') }}" data-client-validation class="modern-form">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label" for="username">Username</label>
+                    <label class="form-label" for="username">Username <span class="field-required" aria-hidden="true">*</span></label>
                     <div class="input-group has-validation">
                         <span class="input-group-text bg-transparent"><i class="bi bi-person"></i></span>
                         <input class="form-control @error('username') is-invalid @enderror" id="username"
                             name="username" value="{{ old('username') }}" autocomplete="username"
-                            required autofocus>
+                            required autofocus aria-describedby="username-hint">
                         <div class="invalid-feedback">Username wajib diisi.</div>
                     </div>
+                    <div class="form-text" id="username-hint">Masukkan username akun yang diberikan admin.</div>
                     @error('username')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="password">Password</label>
+                    <label class="form-label" for="password">Password <span class="field-required" aria-hidden="true">*</span></label>
                     <div class="input-group has-validation">
                         <span class="input-group-text bg-transparent"><i class="bi bi-lock"></i></span>
                         <input class="form-control @error('password') is-invalid @enderror" id="password"
-                            name="password" type="password" autocomplete="current-password" required>
+                            name="password" type="password" autocomplete="current-password" required
+                            aria-describedby="password-hint">
                         <div class="invalid-feedback">Password wajib diisi.</div>
                     </div>
+                    <div class="form-text" id="password-hint">Masukkan password akun Anda. Perhatikan huruf besar/kecil.</div>
                     @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
                 <button class="btn btn-primary w-100 mt-2" type="submit">

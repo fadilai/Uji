@@ -897,6 +897,22 @@ textarea.form-control {
 
 .form-text {
     color: var(--m-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    margin-top: 5px;
+}
+
+.field-required {
+    color: var(--m-danger);
+    margin-left: 3px;
+    font-weight: 700;
+}
+
+.field-optional {
+    color: var(--m-muted);
+    font-weight: 500;
+    margin-left: 3px;
+    font-size: 0.78rem;
 }
 
 .was-validated .form-control:invalid,

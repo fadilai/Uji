@@ -85,17 +85,20 @@
                     class="action-panel mb-0" data-ajax-form>
                     @csrf
                     @method('PATCH')
-                    <label class="form-label" for="catatan-verifikasi">Catatan verifikasi (opsional)</label>
-                    <textarea class="form-control mb-2" id="catatan-verifikasi" name="catatan" rows="2"></textarea>
+                    <label class="form-label" for="catatan-verifikasi">Catatan verifikasi <span class="field-optional">(opsional)</span></label>
+                    <textarea class="form-control mb-1" id="catatan-verifikasi" name="catatan" rows="2"
+                        aria-describedby="catatan-verifikasi-hint"></textarea>
+                    <div class="form-text mb-2" id="catatan-verifikasi-hint">Catatan disimpan pada riwayat. Kosongkan jika tidak perlu.</div>
                     <button class="btn btn-primary" type="submit">Verifikasi</button>
                 </form>
                 <form method="POST" action="{{ route('permintaan.reject', $permintaan) }}"
                     class="action-panel mb-0" data-ajax-form data-client-validation>
                     @csrf
                     @method('PATCH')
-                    <label class="form-label" for="alasan-penolakan">Alasan penolakan</label>
-                    <textarea class="form-control mb-2" id="alasan-penolakan" name="alasan_penolakan"
-                        rows="2" required></textarea>
+                    <label class="form-label" for="alasan-penolakan">Alasan penolakan <span class="field-required" aria-hidden="true">*</span></label>
+                    <textarea class="form-control mb-1" id="alasan-penolakan" name="alasan_penolakan"
+                        rows="2" required aria-describedby="alasan-penolakan-hint"></textarea>
+                    <div class="form-text mb-1" id="alasan-penolakan-hint">Jelaskan alasan penolakan yang jelas untuk pemohon.</div>
                     <div class="invalid-feedback mb-2">Alasan penolakan wajib diisi.</div>
                     <button class="btn btn-outline-danger" type="submit">Tolak</button>
                 </form>
@@ -105,28 +108,34 @@
                     @csrf
                     @method('PATCH')
                     <div class="col-md-4">
-                        <label class="form-label" for="prioritas">Prioritas</label>
-                        <select class="form-select" id="prioritas" name="prioritas" required>
+                        <label class="form-label" for="prioritas">Prioritas <span class="field-required" aria-hidden="true">*</span></label>
+                        <select class="form-select" id="prioritas" name="prioritas" required
+                            aria-describedby="prioritas-hint">
                             <option value="">Pilih prioritas</option>
                             @foreach ($prioritas as $pilihan)
                                 <option value="{{ $pilihan->value }}">{{ ucfirst($pilihan->value) }}</option>
                             @endforeach
                         </select>
+                        <div class="form-text" id="prioritas-hint">Rendah, sedang, atau tinggi.</div>
                         <div class="invalid-feedback">Pilih prioritas.</div>
                     </div>
                     <div class="col-md-5">
-                        <label class="form-label" for="developer_id">Developer</label>
-                        <select class="form-select" id="developer_id" name="developer_id" required>
+                        <label class="form-label" for="developer_id">Developer <span class="field-required" aria-hidden="true">*</span></label>
+                        <select class="form-select" id="developer_id" name="developer_id" required
+                            aria-describedby="developer-hint">
                             <option value="">Pilih developer</option>
                             @foreach ($developers as $developer)
                                 <option value="{{ $developer->id }}">{{ $developer->nama }}</option>
                             @endforeach
                         </select>
+                        <div class="form-text" id="developer-hint">Pilih anggota developer yang akan mengerjakan.</div>
                         <div class="invalid-feedback">Pilih developer.</div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label" for="catatan-setuju">Catatan (opsional)</label>
-                        <textarea class="form-control" id="catatan-setuju" name="catatan" rows="2"></textarea>
+                        <label class="form-label" for="catatan-setuju">Catatan <span class="field-optional">(opsional)</span></label>
+                        <textarea class="form-control mb-1" id="catatan-setuju" name="catatan" rows="2"
+                            aria-describedby="catatan-setuju-hint"></textarea>
+                        <div class="form-text" id="catatan-setuju-hint">Catatan keputusan atau ruang lingkup; kosongkan jika tidak perlu.</div>
                     </div>
                     <div class="col-12">
                         <button class="btn btn-primary" type="submit">Setujui dan tugaskan</button>
@@ -146,8 +155,10 @@
                     <form method="POST" action="{{ route('permintaan.progress', $permintaan) }}"
                         class="action-panel mb-0" data-ajax-form data-client-validation>
                         @csrf
-                        <label class="form-label" for="catatan-progres">Catatan progres</label>
-                        <textarea class="form-control mb-2" id="catatan-progres" name="catatan" rows="2" required></textarea>
+                        <label class="form-label" for="catatan-progres">Catatan progres <span class="field-required" aria-hidden="true">*</span></label>
+                        <textarea class="form-control mb-1" id="catatan-progres" name="catatan" rows="2" required
+                            aria-describedby="catatan-progres-hint"></textarea>
+                        <div class="form-text mb-1" id="catatan-progres-hint">Jelaskan pekerjaan selesai, temuan, atau hambatan.</div>
                         <div class="invalid-feedback mb-2">Catatan progres wajib diisi.</div>
                         <button class="btn btn-outline-primary" type="submit">Tambah catatan</button>
                     </form>
@@ -157,8 +168,10 @@
                         class="action-panel mb-0" data-ajax-form data-client-validation>
                         @csrf
                         @method('PATCH')
-                        <label class="form-label" for="catatan-selesai">Catatan penyelesaian</label>
-                        <textarea class="form-control mb-2" id="catatan-selesai" name="catatan" rows="2" required></textarea>
+                        <label class="form-label" for="catatan-selesai">Catatan penyelesaian <span class="field-required" aria-hidden="true">*</span></label>
+                        <textarea class="form-control mb-1" id="catatan-selesai" name="catatan" rows="2" required
+                            aria-describedby="catatan-selesai-hint"></textarea>
+                        <div class="form-text mb-1" id="catatan-selesai-hint">Ringkas hasil, hal yang diuji, dan artefak yang diserahkan.</div>
                         <div class="invalid-feedback mb-2">Catatan penyelesaian wajib diisi.</div>
                         <button class="btn btn-success" type="submit">Selesaikan</button>
                     </form>
