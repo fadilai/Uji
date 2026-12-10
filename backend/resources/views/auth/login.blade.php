@@ -48,15 +48,6 @@
             @if (session('status'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
-            @if ($errors->any())
-                <div class="alert alert-danger" role="alert">
-                    <ul class="mb-0">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
 
             <form method="POST" action="{{ route('login.store') }}" data-client-validation class="modern-form">
                 @csrf
@@ -67,10 +58,11 @@
                         <input class="form-control @error('username') is-invalid @enderror" id="username"
                             name="username" value="{{ old('username') }}" autocomplete="username"
                             required autofocus aria-describedby="username-hint">
-                        <div class="invalid-feedback">Username wajib diisi.</div>
+                        <div class="invalid-feedback">
+                            {{ $errors->first('username') ?: 'Username wajib diisi.' }}
+                        </div>
                     </div>
                     <div class="form-text" id="username-hint">Masukkan username akun yang diberikan admin.</div>
-                    @error('username')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="password">Password <span class="field-required" aria-hidden="true">*</span></label>
@@ -79,10 +71,16 @@
                         <input class="form-control @error('password') is-invalid @enderror" id="password"
                             name="password" type="password" autocomplete="current-password" required
                             aria-describedby="password-hint">
-                        <div class="invalid-feedback">Password wajib diisi.</div>
+                        <button class="btn btn-outline-secondary password-toggle" type="button"
+                            data-password-toggle aria-label="Tampilkan password" aria-pressed="false"
+                            title="Tampilkan password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <div class="invalid-feedback">
+                            {{ $errors->first('password') ?: 'Password wajib diisi.' }}
+                        </div>
                     </div>
                     <div class="form-text" id="password-hint">Masukkan password akun Anda. Perhatikan huruf besar/kecil.</div>
-                    @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
                 <button class="btn btn-primary w-100 mt-2" type="submit">
                     <i class="bi bi-box-arrow-in-right"></i><span>Masuk</span>

@@ -1,4 +1,19 @@
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+        const input = toggle.closest('.input-group')?.querySelector('input[name="password"]');
+        if (!input) return;
+
+        const icon = toggle.querySelector('i');
+        toggle.addEventListener('click', () => {
+            const showPassword = input.type === 'password';
+            input.type = showPassword ? 'text' : 'password';
+            toggle.setAttribute('aria-pressed', String(showPassword));
+            toggle.setAttribute('aria-label', showPassword ? 'Sembunyikan password' : 'Tampilkan password');
+            toggle.setAttribute('title', showPassword ? 'Sembunyikan password' : 'Tampilkan password');
+            if (icon) icon.className = showPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    });
+
     document.querySelectorAll('form[data-client-validation]').forEach((form) => {
         form.noValidate = true;
         form.addEventListener('submit', (event) => {

@@ -902,6 +902,11 @@ textarea.form-control {
     margin-top: 5px;
 }
 
+.mb-3:has(.is-invalid) .form-text,
+form.was-validated .mb-3:has(:invalid) .form-text {
+    display: none;
+}
+
 .field-required {
     color: var(--m-danger);
     margin-left: 3px;
@@ -1223,6 +1228,22 @@ textarea.form-control {
 
 .permintaan-table-card table.dataTable thead th {
     background: var(--m-surface-soft);
+}
+
+.password-toggle {
+    border-left: 0;
+    color: var(--m-muted);
+    min-width: 44px;
+}
+
+.password-toggle:hover,
+.password-toggle:focus {
+    color: var(--m-primary);
+    background: var(--m-primary-soft);
+}
+
+.password-toggle i {
+    font-size: 1.05rem;
 }
 
 .login-page {
