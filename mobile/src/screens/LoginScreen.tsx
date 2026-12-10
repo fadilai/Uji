@@ -78,9 +78,10 @@ export function LoginScreen({
       <AmbientBackground />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
+          style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -131,6 +132,7 @@ export function LoginScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
                 editable={!isLoading}
+
                 keyboardType="email-address"
                 onFocus={() => setFocusedField('identity')}
                 onBlur={() => setFocusedField(null)}
@@ -143,6 +145,7 @@ export function LoginScreen({
                 placeholderTextColor={colors.muted}
                 returnKeyType="next"
                 style={styles.input}
+                textAlignVertical="center"
                 value={identity}
               />
             </View>
@@ -165,6 +168,7 @@ export function LoginScreen({
                 ref={passwordInputRef}
                 accessibilityLabel="Kata sandi"
                 editable={!isLoading}
+
                 onFocus={() => setFocusedField('password')}
                 onBlur={() => setFocusedField(null)}
                 onChangeText={(value) => {
@@ -177,6 +181,7 @@ export function LoginScreen({
                 returnKeyType="done"
                 secureTextEntry={!showPassword}
                 style={styles.input}
+                textAlignVertical="center"
                 value={password}
               />
               <LiquidPressable
@@ -193,21 +198,23 @@ export function LoginScreen({
             </View>
             <Text style={styles.helpText}>Perhatikan huruf besar dan kecil.</Text>
             {hasPasswordError ? <Text style={styles.fieldError}>{fieldErrors.password?.[0]}</Text> : null}
-
-            <LiquidPressable
-              accessibilityRole="button"
-              disabled={isLoading}
-              onPress={submit}
-              pressedScale={0.985}
-              style={[styles.primaryButton, isLoading && styles.disabledButton]}
-            >
-              {isLoading ? (
-                <ActivityIndicator color={colors.surface} />
-              ) : (
-                <Text style={styles.primaryButtonText}>Masuk ke Sistem</Text>
-              )}
-            </LiquidPressable>
           </LiquidGlass>
+        </ScrollView>
+
+        <View style={styles.bottomActions}>
+          <LiquidPressable
+            accessibilityRole="button"
+            disabled={isLoading}
+            onPress={submit}
+            pressedScale={0.985}
+            style={[styles.primaryButton, styles.primaryButtonBottom, isLoading && styles.disabledButton]}
+          >
+            {isLoading ? (
+              <ActivityIndicator color={colors.surface} />
+            ) : (
+              <Text style={styles.primaryButtonText}>Masuk ke Sistem</Text>
+            )}
+          </LiquidPressable>
 
           <LiquidPressable
             accessibilityRole="button"
@@ -215,10 +222,12 @@ export function LoginScreen({
             pressedScale={0.96}
             style={styles.settingsButton}
           >
-            <Text style={styles.settingsLabel}>Kendala koneksi? </Text>
-            <Text style={styles.settingsLink}>Atur alamat server</Text>
+            <View style={styles.settingsButtonContent}>
+              <Text style={styles.settingsLabel}>Kendala koneksi? </Text>
+              <Text style={styles.settingsLink}>Atur alamat server</Text>
+            </View>
           </LiquidPressable>
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -230,6 +239,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   flex: {
+    flex: 1,
+  },
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
@@ -339,7 +351,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
+    height: 54,
     minHeight: 54,
+    overflow: 'hidden',
     paddingHorizontal: 14,
   },
   inputWrapperFocused: {
@@ -353,7 +367,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     flex: 1,
     fontSize: 15,
-    paddingVertical: 12,
+    paddingBottom: 0,
+    paddingTop: 0,
+    paddingVertical: 0,
   },
   helpText: {
     color: colors.muted,
@@ -380,17 +396,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 5,
   },
+  bottomActions: {
+    backgroundColor: 'rgba(244, 246, 249, 0.94)',
+    borderTopColor: 'rgba(15, 23, 42, 0.08)',
+    borderTopWidth: 1,
+    flexShrink: 0,
+    paddingBottom: 8,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
   primaryButton: {
     alignItems: 'center',
+    alignSelf: 'stretch',
     backgroundColor: colors.primary,
     borderRadius: 16,
+    height: 54,
     justifyContent: 'center',
     marginTop: 24,
     minHeight: 54,
+    overflow: 'hidden',
+    paddingHorizontal: 16,
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.24,
     shadowRadius: 14,
+    width: '100%',
+  },
+  primaryButtonBottom: {
+    marginTop: 0,
   },
   disabledButton: {
     opacity: 0.65,
@@ -402,11 +435,15 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   settingsButton: {
+    marginTop: 12,
+    paddingVertical: 8,
+    width: '100%',
+  },
+  settingsButtonContent: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 18,
-    paddingVertical: 12,
+    width: '100%',
   },
   settingsLabel: {
     color: colors.muted,

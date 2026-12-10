@@ -26,7 +26,7 @@ interface LiquidGlassProps {
 
 interface LiquidPressableProps extends Omit<PressableProps, 'style'> {
   children?: React.ReactNode;
-  style?: PressableProps['style'];
+  style?: StyleProp<ViewStyle>;
   pressedStyle?: StyleProp<ViewStyle>;
   pressedScale?: number;
 }
@@ -137,7 +137,6 @@ export function LiquidGlass({
 
   const shadowOpacity = reduceTransparency ? 0.07 : 0.12;
   const sheenColor = dark ? 'rgba(255, 255, 255, 0.13)' : 'rgba(255, 255, 255, 0.82)';
-  const innerShade = dark ? 'rgba(0, 0, 0, 0.20)' : 'rgba(15, 23, 42, 0.055)';
   const blurAmount = opaque ? 0 : intensity.blur;
   const materialStyle: ViewStyle = {
     backgroundColor,
@@ -155,7 +154,7 @@ export function LiquidGlass({
       {!opaque ? (
         <BlurView
           blurAmount={blurAmount}
-          blurRadius={blurAmount}
+          blurRadius={Math.min(blurAmount, 25)}
           blurType={dark ? 'dark' : 'light'}
           downsampleFactor={Math.max(1, Math.round(blurAmount / 3))}
           overlayColor={dark ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.14)'}
@@ -164,11 +163,7 @@ export function LiquidGlass({
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      {!opaque ? (
-        <View pointerEvents="none" style={[styles.innerShade, { backgroundColor: innerShade }]} />
-      ) : null}
       {!opaque ? <View pointerEvents="none" style={[styles.sheen, { backgroundColor: sheenColor }]} /> : null}
-      {!opaque ? <View pointerEvents="none" style={[styles.specular, { backgroundColor: sheenColor }]} /> : null}
       <View style={[styles.content, contentStyle]}>{children}</View>
     </View>
   );
@@ -185,6 +180,7 @@ export function LiquidPressable({
 }: LiquidPressableProps): React.JSX.Element {
   const reduceMotion = useReduceMotion();
   const scale = useRef(new Animated.Value(1)).current;
+  const [pressed, setPressed] = useState(false);
 
   const animateScale = (toValue: number) => {
     scale.stopAnimation();
@@ -206,17 +202,19 @@ export function LiquidPressable({
     <AnimatedPressable
       {...props}
       onPressIn={(event) => {
+        setPressed(true);
         animateScale(pressedScale);
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
+        setPressed(false);
         animateScale(1);
         onPressOut?.(event);
       }}
-      style={(pressableState) => [
+      style={[
         { transform: [{ scale }] },
-        typeof style === 'function' ? style(pressableState) : style,
-        pressableState.pressed ? pressedStyle : null,
+        style,
+        pressed ? pressedStyle : null,
       ]}
     >
       {children}
@@ -277,26 +275,12 @@ const styles = StyleSheet.create({
   content: {
     zIndex: 2,
   },
-  innerShade: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 0,
-  },
   sheen: {
     height: 1,
     left: 14,
     position: 'absolute',
     right: 14,
     top: 0,
-    zIndex: 1,
-  },
-  specular: {
-    borderRadius: 999,
-    height: 38,
-    left: -18,
-    opacity: 0.45,
-    position: 'absolute',
-    top: -24,
-    width: 110,
     zIndex: 1,
   },
   orb: {

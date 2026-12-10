@@ -166,7 +166,7 @@ export function PermintaanListScreen({ navigation }: Props): React.JSX.Element {
         pressedScale={0.985}
         style={styles.cardPressable}
       >
-        <LiquidGlass variant="regular" borderRadius={24} style={styles.card}>
+                <LiquidGlass variant="thin" borderRadius={22} style={styles.card}>
           <View style={styles.cardTop}>
             <View style={styles.numberBadge}>
               <Text style={styles.number}>#{item.nomor}</Text>
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerContainer: {
-    marginBottom: 14,
+    marginBottom: 12,
     marginHorizontal: 16,
     marginTop: 12,
     paddingBottom: 4,
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: colors.text,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
     letterSpacing: -0.3,
   },
@@ -425,14 +425,14 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: 32,
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
   cardPressable: {
-    marginBottom: 14,
+    marginBottom: 12,
   },
   card: {
-    padding: 18,
+    padding: 16,
   },
   cardTop: {
     alignItems: 'center',
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   cardDivider: {
     backgroundColor: 'rgba(15, 23, 42, 0.08)',
     height: 1,
-    marginVertical: 14,
+    marginVertical: 12,
   },
   cardFooter: {
     alignItems: 'center',

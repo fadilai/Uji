@@ -138,7 +138,7 @@ export function RootNavigator(): React.JSX.Element {
               name="PermintaanList"
               component={PermintaanListScreen}
               options={{
-                title: 'SIAP TUBA',
+                title: 'DISKOMINFO',
                 headerRight: ListHeaderActions,
               }}
             />
