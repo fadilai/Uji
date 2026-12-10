@@ -1,6 +1,6 @@
 # Aplikasi Mobile Permintaan Pengembangan
 
-Aplikasi Android berbasis React Native CLI (bare workflow) untuk masuk, melihat daftar permintaan sesuai hak akses akun, membuka detail beserta timeline status, dan mengatur alamat server API. Proyek mobile dipertahankan di `frontend/`; proyek iOS bawaan tidak digunakan.
+Aplikasi Android berbasis React Native CLI (bare workflow) untuk masuk, melihat daftar permintaan sesuai hak akses akun, membuka detail beserta timeline status, dan mengatur alamat server API. Proyek mobile ada di `mobile/`; proyek iOS bawaan tidak digunakan.
 
 ## Struktur
 
@@ -46,7 +46,7 @@ Versi navigasi 7.x dan modul native di atas dipasang bersama React Native 0.89.0
 
 ## Menjalankan aplikasi
 
-Dari folder `frontend/`, gunakan Node.js 22.13+ untuk setiap perintah:
+Dari folder `mobile/`, gunakan Node.js 22.13+ untuk setiap perintah:
 
 ```sh
 npm install
@@ -117,7 +117,7 @@ cd android
 ./gradlew assembleRelease
 ```
 
-Salin APK ke folder `release/` pada root repositori dari `frontend/`:
+Salin APK ke folder `release/` pada root repositori dari `mobile/`:
 
 ```sh
 mkdir -p ../release

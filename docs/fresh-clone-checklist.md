@@ -26,7 +26,7 @@ Tujuan: mengikuti instruksi root `README.md` dari folder clone kosong dan mencat
 | Typecheck/lint/Jest/build mobile pada clone | **Tidak dijalankan** | Tidak dilanjutkan setelah `npm install` gagal. Di workspace utama pemeriksaan typecheck, lint, Jest, `assembleDebug`, dan `assembleRelease` sebelumnya berhasil. |
 | APK lokal | **Lulus** | Release dibangun per ABI, tanpa universal APK. Pilih varian yang sesuai perangkat; APK release memakai debug signing dan hanya untuk pengujian. |
 | Instalasi emulator | **Tidak diuji** | Tidak ada emulator/perangkat terhubung pada sesi verifikasi. |
-| Kelengkapan pengumpulan | **Perlu tindak lanjut** | Mobile masih di `/frontend`, bukan `/mobile`; `docs/screenshots/` belum tersedia; nama/tanda tangan pada pernyataan AI perlu diisi peserta; tag dan ZIP belum dibuat. |
+| Kelengkapan pengumpulan | **Perlu tindak lanjut** | Mobile di `/mobile`; `docs/screenshots/` belum tersedia; nama/tanda tangan pada pernyataan AI perlu diisi peserta; tag dan ZIP belum dibuat. |
 
 ## Temuan dan tindak lanjut
 
@@ -35,4 +35,4 @@ Tujuan: mengikuti instruksi root `README.md` dari folder clone kosong dan mencat
 - Node 20 menghasilkan error Metro `Promise.withResolvers is not a function`; gunakan Node 22.13+ seperti dijelaskan README.
 - APK tidak boleh ditambahkan ke riwayat Git: GitHub menolak debug APK 126.73 MB (batas keras 100 MB) dan memberi peringatan untuk APK release 59.13 MB. Unggah APK sebagai aset GitHub Release, atau sertakan terpisah saat membuat ZIP pengumpulan. Output Gradle tetap berada di folder build yang di-ignore.
 - Untuk perangkat fisik, backend harus listen pada interface LAN dan firewall mengizinkan port 8000. Emulator Android menggunakan `10.0.2.2`.
-- Tetap putuskan apakah panitia mewajibkan rename `/frontend` ke `/mobile`, tangkapan layar, APK release dengan signing non-debug, atau pengujian langsung pada MySQL 8.
+- Tetap putuskan apakah panitia mewajibkan tangkapan layar, APK release dengan signing non-debug, atau pengujian langsung pada MySQL 8.

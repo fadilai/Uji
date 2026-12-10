@@ -44,12 +44,12 @@ Komponen ada pada folder:
 
 ```text
 backend/        Laravel, web, REST API, migrasi, seeder, dan tes
-frontend/       Aplikasi mobile Android React Native CLI
+mobile/         Aplikasi mobile Android React Native CLI
 docs/           ERD, Postman collection, pernyataan AI, checklist fresh clone
 release/        APK hasil build lokal; APK diabaikan Git dan dipublikasikan sebagai aset GitHub Release
 ```
 
-**Lokasi mobile sengaja tetap `frontend/`**, sesuai keputusan sebelumnya agar proyek React Native yang sudah ada tidak dipindahkan. Karena checklist pengumpulan menyebut `/mobile`, lokasi tersebut belum sesuai dan perlu diputuskan sebelum pengumpulan. Tidak ada salinan kedua atau symlink yang dapat membingungkan build.
+**Lokasi mobile ada di `mobile/`.** Tidak ada salinan kedua atau symlink yang dapat membingungkan build.
 
 ## Kebutuhan sistem
 
@@ -156,15 +156,15 @@ Koleksi Postman dengan variabel `{{base_url}}`/`{{token}}` ada di [`docs/postman
 
 ## Aplikasi Android
 
-Proyek React Native CLI bare workflow ada di `frontend/`; Expo tidak digunakan. Dari root repositori:
+Proyek React Native CLI bare workflow ada di `mobile/`; Expo tidak digunakan. Dari root repositori:
 
 ```sh
-cd frontend
+cd mobile
 npm install
 npx react-native start
 ```
 
-Di terminal kedua, dari `frontend/`:
+Di terminal kedua, dari `mobile/`:
 
 ```sh
 npx react-native run-android
@@ -190,17 +190,17 @@ Aplikasi mengizinkan HTTP untuk pengujian lokal (`usesCleartextTraffic`). Untuk 
 Build APK lokal per ABI dan salin hasilnya ke `release/`. Jangan unduh semua varian ke satu perangkat: pilih ABI yang sesuai. Umumnya ponsel memakai `arm64-v8a`, sedangkan emulator modern memakai `x86_64`. Berkas APK sengaja tidak dimasukkan ke riwayat Git; unggah varian yang diperlukan sebagai aset **GitHub Release**:
 
 ```sh
-cd frontend/android
+cd mobile/android
 ./gradlew assembleDebug assembleRelease
 cd ../..
 mkdir -p release
-cp frontend/android/app/build/outputs/apk/release/app-*-release.apk release/
+cp mobile/android/app/build/outputs/apk/release/app-*-release.apk release/
 ```
 
 Jika shell memakai Node 20, jalankan Gradle melalui Node 22:
 
 ```sh
-npx --yes --package=node@22.13.1 -c 'cd frontend/android && ./gradlew assembleDebug assembleRelease'
+npx --yes --package=node@22.13.1 -c 'cd mobile/android && ./gradlew assembleDebug assembleRelease'
 ```
 
 Untuk memilih ABI perangkat yang terhubung:
@@ -215,7 +215,7 @@ Pasang APK release yang sesuai, misalnya:
 adb install -r release/app-arm64-v8a-release.apk
 ```
 
-Build release saat ini menggunakan debug keystore bila variabel signing khusus tidak disediakan. APK tersebut hanya untuk uji internal, **bukan** rilis produksi/Play Store. Atur `ANDROID_RELEASE_STORE_FILE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, dan `ANDROID_RELEASE_KEY_PASSWORD` untuk signing milik Anda. Lihat detail di [`frontend/README.md`](frontend/README.md).
+Build release saat ini menggunakan debug keystore bila variabel signing khusus tidak disediakan. APK tersebut hanya untuk uji internal, **bukan** rilis produksi/Play Store. Atur `ANDROID_RELEASE_STORE_FILE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, dan `ANDROID_RELEASE_KEY_PASSWORD` untuk signing milik Anda. Lihat detail di [`mobile/README.md`](mobile/README.md).
 
 ## Verifikasi
 
@@ -226,7 +226,7 @@ vendor/bin/pint --test
 ```
 
 ```sh
-cd frontend
+cd mobile
 npm run typecheck
 npm run lint
 npm test -- --runInBand
@@ -248,10 +248,10 @@ Daftar langkah dan hasil simulasi clone baru ada di [`docs/fresh-clone-checklist
 - API Sanctum untuk login/logout/profil/daftar/detail, pembatasan akses, respons JSON, Postman collection, dan tes Feature.
 - Mobile Android untuk login, daftar terfilter dan berpaginasi, detail/timeline, pengaturan BASE_URL, serta sesi/token aman.
 - APK debug dan release berhasil dibuat lokal; lint, typecheck, dan tes otomatis telah dijalankan.
+- Folder mobile ada di `/mobile`.
 
 ### Belum dilakukan atau batasan yang diketahui
 
-- Folder mobile masih bernama `/frontend`, bukan `/mobile`, mengikuti keputusan sebelumnya. Daftar pengumpulan yang mengharuskan `/mobile` belum terpenuhi sampai lokasi disepakati.
 - API tidak memiliki endpoint untuk membuat permintaan atau mengubah status; mobile juga belum menyediakan operasi tersebut. Endpoint mutasi status API tidak termasuk lima endpoint inti yang ditetapkan.
 - Mobile menampilkan informasi lampiran dari API, tetapi belum mengunduh lampiran.
 - APK release yang tersedia ditandatangani dengan debug key dan tidak layak untuk produksi.
@@ -264,7 +264,7 @@ Daftar langkah dan hasil simulasi clone baru ada di [`docs/fresh-clone-checklist
 | Item | Status saat dokumentasi dibuat |
 |---|---|
 | `/backend` | Ada |
-| `/mobile` | Belum ada; aplikasi ada di `/frontend` sesuai keputusan sebelumnya |
+| `/mobile` | Ada; aplikasi mobile React Native CLI |
 | APK untuk rilis | Ada lokal di `/release`; tidak dilacak Git. Unggah sebagai aset GitHub Release; release memakai debug signing |
 | `README.md` | Ada |
 | `/docs/erd.*` | Ada: `docs/erd.md` |
